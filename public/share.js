@@ -4,8 +4,8 @@
 // Clipboard APIs are unavailable (they need a secure context), so nothing here depends on them.
 import { computeScore } from "./score.js";
 
-const RANK = { safe: 0, low: 1, unknown: 1, caution: 2, warning: 3, danger: 4 };
-const SERIOUS = (level) => RANK[level] >= 2;
+const SHARE_RANK = { safe: 0, low: 1, unknown: 1, caution: 2, warning: 3, danger: 4 };
+const isSerious = (level) => SHARE_RANK[level] >= 2;
 
 /** The most important points of a result, most serious first. */
 export function keyPoints(r, L, max = 4) {
@@ -18,18 +18,18 @@ export function keyPoints(r, L, max = 4) {
     points.push({ level: h.level, title: ing?.name || h.matched, detail: h.message });
   }
   for (const i of r.ingredients ?? []) {
-    if (!SERIOUS(i.level) || [i.original, i.english, i.name].some((s) => seen.has(s))) continue;
+    if (!isSerious(i.level) || [i.original, i.english, i.name].some((s) => seen.has(s))) continue;
     points.push({ level: i.level, title: i.name || i.original, detail: i.note });
   }
   for (const n of r.intake ?? []) {
-    if (SERIOUS(n.level)) points.push({ level: n.level, title: `${n.nutrient} ${n.amount}`.trim(), detail: n.detail });
+    if (isSerious(n.level)) points.push({ level: n.level, title: `${n.nutrient} ${n.amount}`.trim(), detail: n.detail });
   }
   for (const n of r.interactions ?? []) {
-    if (SERIOUS(n.level)) points.push({ level: n.level, title: `${n.substance} × ${n.with_what}`, detail: n.detail });
+    if (isSerious(n.level)) points.push({ level: n.level, title: `${n.substance} × ${n.with_what}`, detail: n.detail });
   }
   if (r.claims_problem === true) points.push({ level: "caution", title: L.claims, detail: r.claims_check });
   // Stable sort keeps the original order (rule hits first) within a level.
-  return points.sort((a, b) => (RANK[b.level] ?? 0) - (RANK[a.level] ?? 0)).slice(0, max);
+  return points.sort((a, b) => (SHARE_RANK[b.level] ?? 0) - (SHARE_RANK[a.level] ?? 0)).slice(0, max);
 }
 
 const scoreLine = (sc, L) => (sc.score === null ? "—" : L.scoreText.replace("{score}", sc.score).replace("{grade}", sc.grade));
@@ -54,7 +54,7 @@ export function resultText(r, L) {
 
 function alertCounts(r) {
   return {
-    ingredients: (r.ingredients ?? []).filter((i) => SERIOUS(i.level)).length,
+    ingredients: (r.ingredients ?? []).filter((i) => isSerious(i.level)).length,
     allergens: r.allergens?.length ?? 0,
     interactions: r.interactions?.length ?? 0,
   };
