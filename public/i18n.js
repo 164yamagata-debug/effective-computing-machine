@@ -1,5 +1,6 @@
 export const I18N = {
   ja: {
+    colon: "：", appName: "ミエール", shareTitle: "この結果を共有", compareShareTitle: "比較結果を共有", shareLine: "LINEで送る", shareMail: "メール", shareCopy: "文章をコピー", shareImage: "画像にする", shareMore: "ほかのアプリで共有", copied: "コピーしました。LINEなどに貼り付けて送れます。", copyManual: "下の文章を長押しして、すべて選択 → コピーしてください。", imageHint: "画像を長押しして「“写真”に保存」を選ぶと、LINEやSNSで送れます。", imageMaking: "画像を作成中…", saveImage: "画像を保存", shareImageBtn: "画像を共有", close: "閉じる", keyPoints: "主な注意点", noKeyPoints: "大きな注意点はありません", compareHeading: "{n}商品の比較", madeWith: "ミエールで調べました", scoreText: "{score}点（{grade}）", mailSubject: "ミエールの結果：{name}", mailSubjectCompare: "ミエールの比較結果",
     scoreTitle: "ミエールスコア", scoreNone: "成分表が写っていないため、点数を付けられません。裏面の写真を追加してください。",
     gradeDesc: { A: "気になる成分はほとんどありません", B: "少し気になる成分があります", C: "注意したい成分があります", D: "要注意の成分が含まれます", E: "使用を避けたい成分が含まれます" },
     noDeductions: "減点はありません。", claims: "表示・宣伝文句の問題", scoreHow: "点数の計算方法",
@@ -40,6 +41,7 @@ export const I18N = {
     },
   },
   en: {
+    colon: ": ", appName: "Mieru", shareTitle: "Share this result", compareShareTitle: "Share this comparison", shareLine: "Send via LINE", shareMail: "Email", shareCopy: "Copy text", shareImage: "Make image", shareMore: "Share to other apps", copied: "Copied. Paste it into LINE or any app.", copyManual: "Press and hold the text below, Select All, then Copy.", imageHint: "Press and hold the image and choose Save to Photos, then send it via LINE or social media.", imageMaking: "Creating image…", saveImage: "Save image", shareImageBtn: "Share image", close: "Close", keyPoints: "Key points", noKeyPoints: "No major concerns", compareHeading: "Comparing {n} products", madeWith: "Checked with Mieru", scoreText: "{score}/100 ({grade})", mailSubject: "Mieru result: {name}", mailSubjectCompare: "Mieru comparison",
     scoreTitle: "Mieru score", scoreNone: "No ingredient list in the photos, so no score. Add a photo of the back label.",
     gradeDesc: { A: "Few or no ingredients of concern", B: "A few minor concerns", C: "Some ingredients to watch", D: "Contains ingredients that need care", E: "Contains ingredients best avoided" },
     noDeductions: "No deductions.", claims: "Problematic claims", scoreHow: "How the score works",
@@ -80,6 +82,7 @@ export const I18N = {
     },
   },
   zh: {
+    colon: "：", appName: "Mieru", shareTitle: "分享此结果", compareShareTitle: "分享比较结果", shareLine: "通过LINE发送", shareMail: "邮件", shareCopy: "复制文字", shareImage: "生成图片", shareMore: "分享到其他应用", copied: "已复制。可粘贴到LINE等应用发送。", copyManual: "请长按下方文字，全选后复制。", imageHint: "长按图片并选择“存储到照片”，即可通过LINE或社交媒体发送。", imageMaking: "正在生成图片…", saveImage: "保存图片", shareImageBtn: "分享图片", close: "关闭", keyPoints: "主要注意事项", noKeyPoints: "没有重大注意事项", compareHeading: "{n}款商品比较", madeWith: "由Mieru检查", scoreText: "{score}分（{grade}）", mailSubject: "Mieru结果：{name}", mailSubjectCompare: "Mieru比较结果",
     scoreTitle: "Mieru评分", scoreNone: "照片中没有成分表，无法评分。请补拍背面。",
     gradeDesc: { A: "几乎没有需要担心的成分", B: "有少量需留意的成分", C: "含有需注意的成分", D: "含有需警惕的成分", E: "含有最好避免的成分" },
     noDeductions: "没有扣分。", claims: "标示・宣传语的问题", scoreHow: "评分方法",
@@ -120,6 +123,7 @@ export const I18N = {
     },
   },
   ko: {
+    colon: ": ", appName: "미에루", shareTitle: "이 결과 공유", compareShareTitle: "비교 결과 공유", shareLine: "LINE으로 보내기", shareMail: "메일", shareCopy: "텍스트 복사", shareImage: "이미지로 만들기", shareMore: "다른 앱으로 공유", copied: "복사했습니다. LINE 등에 붙여넣어 보낼 수 있어요.", copyManual: "아래 텍스트를 길게 눌러 전체 선택 후 복사하세요.", imageHint: "이미지를 길게 눌러 '사진에 저장'을 선택하면 LINE이나 SNS로 보낼 수 있어요.", imageMaking: "이미지 만드는 중…", saveImage: "이미지 저장", shareImageBtn: "이미지 공유", close: "닫기", keyPoints: "주요 주의점", noKeyPoints: "큰 주의점은 없습니다", compareHeading: "{n}개 상품 비교", madeWith: "미에루로 확인했어요", scoreText: "{score}점({grade})", mailSubject: "미에루 결과: {name}", mailSubjectCompare: "미에루 비교 결과",
     scoreTitle: "미에루 점수", scoreNone: "사진에 성분표가 없어 점수를 매길 수 없습니다. 뒷면 사진을 추가하세요.",
     gradeDesc: { A: "신경 쓰이는 성분이 거의 없습니다", B: "조금 신경 쓰이는 성분이 있습니다", C: "주의할 성분이 있습니다", D: "요주의 성분이 포함되어 있습니다", E: "피하는 것이 좋은 성분이 포함되어 있습니다" },
     noDeductions: "감점이 없습니다.", claims: "표시·광고 문구 문제", scoreHow: "점수 계산 방법",

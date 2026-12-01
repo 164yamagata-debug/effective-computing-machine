@@ -89,6 +89,7 @@
       <h2 class="view-title" data-i18n="compareTitle"></h2>
       <p class="hint" data-i18n="compareHint"></p>
       <div id="compare-table"></div>
+      <div id="compare-share"></div>
       <section class="card ai-box">
         <h2 data-i18n="aiCompare"></h2>
         <input id="goal" type="text" maxlength="200" data-i18n-placeholder="goalPlaceholder">
@@ -99,6 +100,11 @@
       <div id="ai-result"></div>
     </section>
   </main>
+
+  <dialog id="share-dialog" class="share-dialog">
+    <div id="share-body" class="share-body"></div>
+    <button type="button" id="share-close" class="cta"></button>
+  </dialog>
 
   <nav class="bottom-nav" aria-label="Menu">
     <button type="button" class="tab nav-item" data-tab="history">
