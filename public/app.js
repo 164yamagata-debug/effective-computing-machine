@@ -2,11 +2,13 @@ import { I18N } from "./i18n.js";
 import { loadHistory, addHistory, updateHistory, removeHistory } from "./store.js";
 import { esc, renderCompareTable, renderAiCompare, pricePerDay } from "./compare.js";
 import { computeScore } from "./score.js";
+import { resultText, compareText, lineUrl, mailUrl, copyText, resultCard, compareCard, canvasFile } from "./share.js";
 
 const MAX_SIDE = 1568; // longest edge sent to the server; keeps uploads small but text legible
 const photos = [null, null, null, null];
 let lang = loadLang();
 let lastResult = null;
+let lastThumb = "";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const t = () => I18N[lang];
@@ -99,7 +101,8 @@ $("#analyze").addEventListener("click", async () => {
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.error || "default");
     lastResult = body;
-    addHistory(body, await thumbnail(images[0]).catch(() => ""));
+    lastThumb = await thumbnail(images[0]).catch(() => "");
+    addHistory(body, lastThumb);
     renderResult(body, { saved: true });
     renderHistory();
   } catch (err) {
@@ -188,6 +191,7 @@ function renderResult(r, { saved = false } = {}) {
     ${section(L.ingredients, ingredients)}
     ${section(L.claims, r.claims_check ? `<p>${esc(r.claims_check)}</p>` : "")}
     ${section(L.missing, r.missing ? `<p>${esc(r.missing)}</p>` : "")}
+    ${shareBar(L.shareTitle)}
     ${saved ? `<p class="saved-note">${esc(L.savedNote)} <button type="button" class="link-btn" id="to-history">${esc(L.toHistory)}</button></p>` : ""}
     <p class="disclaimer">${esc(L.disclaimer)}</p>
     <button type="button" class="cta" id="again">${esc(L.again)}</button>
@@ -195,11 +199,17 @@ function renderResult(r, { saved = false } = {}) {
   $("#result").hidden = false;
   $("#again").addEventListener("click", reset);
   $("#to-history")?.addEventListener("click", () => showTab("history"));
+  bindShare($("#result .share-bar"), {
+    text: () => resultText(r, t()),
+    subject: () => t().mailSubject.replace("{name}", r.product?.name ?? ""),
+    image: () => resultCard(r, lastThumb, t(), lang),
+  });
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function reset() {
   lastResult = null;
+  lastThumb = "";
   $("#result").hidden = true;
   $("#capture").hidden = false;
   document.querySelectorAll(".slot .remove").forEach((b) => b.hidden || b.click());
@@ -355,6 +365,7 @@ $("#history-list").addEventListener("click", (e) => {
     const entry = loadHistory().find((x) => x.id === open);
     if (!entry) return;
     lastResult = entry.result;
+    lastThumb = entry.thumb || "";
     renderResult(entry.result);
     showTab("scan");
   }
@@ -379,6 +390,12 @@ function compareEntries() {
 
 function renderCompare() {
   $("#compare-table").innerHTML = renderCompareTable(compareEntries(), t());
+  $("#compare-share").innerHTML = shareBar(t().compareShareTitle);
+  bindShare($("#compare-share .share-bar"), {
+    text: () => compareText(compareEntries(), t(), pricePerDay),
+    subject: () => t().mailSubjectCompare,
+    image: () => compareCard(compareEntries(), t(), lang, pricePerDay),
+  });
 }
 
 $("#compare-table").addEventListener("input", (e) => {
@@ -415,6 +432,84 @@ $("#ai-compare-btn").addEventListener("click", async () => {
     $("#ai-compare-btn").disabled = false;
   }
 });
+
+// ---------- share ----------
+// Web Share needs a secure context (localhost on the computer, not http://192.168.x.x on a phone).
+const canNativeShare = typeof navigator.share === "function";
+
+function shareBar(title) {
+  const L = t();
+  return `<section class="card share-bar">
+    <h2>${esc(title)}</h2>
+    <div class="share-grid">
+      <a class="share-btn share-line" data-share="line" href="#" target="_blank" rel="noopener">${esc(L.shareLine)}</a>
+      <a class="share-btn" data-share="mail" href="#">${esc(L.shareMail)}</a>
+      <button type="button" class="share-btn" data-share="copy">${esc(L.shareCopy)}</button>
+      <button type="button" class="share-btn" data-share="image">${esc(L.shareImage)}</button>
+      ${canNativeShare ? `<button type="button" class="share-btn share-wide" data-share="native">${esc(L.shareMore)}</button>` : ""}
+    </div>
+    <p class="share-status small muted" role="status"></p>
+  </section>`;
+}
+
+function bindShare(bar, src) {
+  if (!bar) return;
+  const status = $(".share-status", bar);
+  // Links get their href at tap time so they always carry the current text and language.
+  bar.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-share]");
+    if (!btn) return;
+    const kind = btn.dataset.share;
+    status.textContent = "";
+    if (kind === "line") btn.href = lineUrl(src.text());
+    else if (kind === "mail") btn.href = mailUrl(src.subject(), src.text());
+    else if (kind === "copy") {
+      if (copyText(src.text())) status.textContent = t().copied;
+      else openShareDialog({ text: src.text() });
+    } else if (kind === "native") {
+      try { await navigator.share({ title: src.subject(), text: src.text() }); } catch {}
+    } else if (kind === "image") {
+      btn.disabled = true;
+      status.textContent = t().imageMaking;
+      try {
+        openShareDialog({ canvas: await src.image(), name: src.subject() });
+        status.textContent = "";
+      } catch (err) {
+        console.error(err);
+        status.textContent = t().errors.default;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  });
+}
+
+const dialog = $("#share-dialog");
+$("#share-close").addEventListener("click", () => dialog.close());
+dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+
+async function openShareDialog({ text, canvas, name }) {
+  const L = t();
+  $("#share-close").textContent = L.close;
+  const body = $("#share-body");
+  if (canvas) {
+    const url = canvas.toDataURL("image/png");
+    const file = await canvasFile(canvas, "mieru.png");
+    const canShareFile = file && navigator.canShare?.({ files: [file] });
+    body.innerHTML = `
+      <p class="small muted">${esc(L.imageHint)}</p>
+      <img class="share-img" src="${url}" alt="${esc(name)}">
+      <div class="share-grid">
+        <a class="share-btn" href="${url}" download="mieru.png">${esc(L.saveImage)}</a>
+        ${canShareFile ? `<button type="button" class="share-btn" id="share-file">${esc(L.shareImageBtn)}</button>` : ""}
+      </div>`;
+    $("#share-file")?.addEventListener("click", () => navigator.share({ files: [file], title: name }).catch(() => {}));
+  } else {
+    body.innerHTML = `<p class="small muted">${esc(L.copyManual)}</p><textarea class="share-text" readonly rows="12">${esc(text)}</textarea>`;
+  }
+  dialog.showModal();
+  body.scrollTop = 0;
+}
 
 // ---------- init ----------
 applyLang();
