@@ -502,7 +502,7 @@ async function saveImage(file, url, fileName, folder) {
   if (downloads && file) {
     try {
       await downloads.save({ filename: fileName, data: file });
-      return L.savedFile.replace("{file}", fileName);
+      return (isTouch ? L.savedSheet : L.savedFile).replace("{file}", fileName);
     } catch (e) {
       return e?.code === "declined" ? "" : L.saveFailed;
     }
@@ -529,14 +529,17 @@ async function openShareDialog({ text, canvas, name, fileName }) {
   if (canvas) {
     const url = canvas.toDataURL("image/png");
     const file = await canvasFile(canvas, fileName);
-    const canShareFile = file && navigator.canShare?.({ files: [file] });
+    // In the Claude iPhone app long-pressing an image offers no save, but `downloads` opens the
+    // native share sheet (save to Photos, LINE...), so that button leads there.
+    const sheet = isTouch && file && (await downloadsPromise) !== null;
+    const canShareFile = !sheet && file && navigator.canShare?.({ files: [file] });
     // On the computer the local server can save into iCloud Drive, which the phone also sees.
     const folder = (await api.imageFolder?.()) ?? false;
     body.innerHTML = `
-      ${isTouch ? `<p class="save-hint"><strong>${esc(L.imageHintTitle)}</strong><br>${esc(L.imageHint)}</p>` : ""}
+      ${isTouch ? `<p class="save-hint"><strong>${esc(L.imageHintTitle)}</strong><br>${esc(sheet ? L.sheetHint : L.imageHint)}</p>` : ""}
       <div class="share-grid">
         ${canShareFile ? `<button type="button" class="share-btn" id="share-file">${esc(L.shareImageBtn)}</button>` : ""}
-        <button type="button" class="share-btn ${canShareFile ? "" : "share-wide"}" id="share-save">${esc(folder ? L.saveCloud : L.saveImage)}</button>
+        <button type="button" class="share-btn ${canShareFile ? "" : "share-wide"} ${sheet ? "share-main" : ""}" id="share-save">${esc(folder ? L.saveCloud : sheet ? L.saveSheet : L.saveImage)}</button>
       </div>
       <p class="small" id="save-status" role="status" hidden></p>
       <img class="share-img" src="${url}" alt="${esc(name)}">
