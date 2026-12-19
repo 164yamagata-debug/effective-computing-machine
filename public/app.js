@@ -3,13 +3,14 @@ import { loadHistory, addHistory, updateHistory, removeHistory, onHistoryChange 
 import { api } from "./api.js";
 import { esc, renderCompareTable, renderAiCompare, pricePerDay } from "./compare.js";
 import { computeScore } from "./score.js";
-import { resultText, compareText, lineUrl, mailUrl, copyText, resultCard, compareCard, canvasFile } from "./share.js";
+import { resultText, compareText, lineUrl, mailUrl, copyText, resultCard, compareCard, canvasFile, imageFileName } from "./share.js";
 
 const MAX_SIDE = 1568; // longest edge sent to the server; keeps uploads small but text legible
 const photos = [null, null, null, null];
 let lang = loadLang();
 let lastResult = null;
 let lastThumb = "";
+let lastDate; // when the shown result was analysed
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const t = () => I18N[lang];
@@ -97,6 +98,7 @@ $("#analyze").addEventListener("click", async () => {
     const body = await api.analyze(images, lang);
     lastResult = body;
     lastThumb = await thumbnail(images[0]).catch(() => "");
+    lastDate = Date.now();
     addHistory(body, lastThumb);
     renderResult(body, { saved: true });
   } catch (err) {
@@ -196,7 +198,8 @@ function renderResult(r, { saved = false } = {}) {
   bindShare($("#result .share-bar"), {
     text: () => resultText(r, t()),
     subject: () => t().mailSubject.replace("{name}", r.product?.name ?? ""),
-    image: () => resultCard(r, lastThumb, t(), lang),
+    image: () => resultCard(r, lastThumb, t(), lang, lastDate),
+    fileName: () => imageFileName(t().appName, r.product?.name, lastDate),
   });
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -327,6 +330,7 @@ function renderHistory() {
         </button>
         <div class="h-actions">
           <label class="h-check"><input type="checkbox" data-id="${esc(e.id)}" ${isSel ? "checked" : ""}> ${esc(L.addCompare)}</label>
+          <button type="button" class="h-img" data-image="${esc(e.id)}">${esc(L.viewImage)}</button>
           <button type="button" class="h-del" data-del="${esc(e.id)}">${esc(L.remove)}</button>
         </div>
       </li>`;
@@ -351,7 +355,16 @@ $("#history-list").addEventListener("change", (e) => {
 $("#history-list").addEventListener("click", (e) => {
   const open = e.target.closest("[data-open]")?.dataset.open;
   const del = e.target.closest("[data-del]")?.dataset.del;
-  if (del) {
+  const image = e.target.closest("[data-image]");
+  if (image) {
+    const entry = loadHistory().find((x) => x.id === image.dataset.image);
+    if (!entry) return;
+    image.disabled = true;
+    resultCard(entry.result, entry.thumb, t(), lang, entry.date)
+      .then((canvas) => openShareDialog({ canvas, name: entry.result.product?.name ?? "", fileName: imageFileName(t().appName, entry.result.product?.name, entry.date) }))
+      .catch((err) => console.error(err))
+      .finally(() => (image.disabled = false));
+  } else if (del) {
     selected.delete(del);
     removeHistory(del);
   } else if (open) {
@@ -359,6 +372,7 @@ $("#history-list").addEventListener("click", (e) => {
     if (!entry) return;
     lastResult = entry.result;
     lastThumb = entry.thumb || "";
+    lastDate = entry.date;
     renderResult(entry.result);
     showTab("scan");
   }
@@ -388,6 +402,7 @@ function renderCompare() {
     text: () => compareText(compareEntries(), t(), pricePerDay),
     subject: () => t().mailSubjectCompare,
     image: () => compareCard(compareEntries(), t(), lang, pricePerDay),
+    fileName: () => imageFileName(t().appName, t().compareTitle),
   });
 }
 
@@ -458,7 +473,7 @@ function bindShare(bar, src) {
       btn.disabled = true;
       status.textContent = t().imageMaking;
       try {
-        openShareDialog({ canvas: await src.image(), name: src.subject() });
+        openShareDialog({ canvas: await src.image(), name: src.subject(), fileName: src.fileName() });
         status.textContent = "";
       } catch (err) {
         console.error(err);
@@ -478,35 +493,63 @@ dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(
 // capability asks them to confirm the save. Locally a plain download link is enough.
 const downloadsPromise = window.claude?.use ? window.claude.use("downloads") : Promise.resolve(null);
 
-async function saveImage(file, url) {
+const isTouch = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+
+/** Saves the image and returns the message that tells the viewer where it went. */
+async function saveImage(file, url, fileName, folder) {
+  const L = t();
   const downloads = await downloadsPromise;
   if (downloads && file) {
-    try { await downloads.save({ filename: "mieru.png", data: file }); } catch {}
-    return;
+    try {
+      await downloads.save({ filename: fileName, data: file });
+      return L.savedFile.replace("{file}", fileName);
+    } catch (e) {
+      return e?.code === "declined" ? "" : L.saveFailed;
+    }
+  }
+  if (folder) {
+    try {
+      return L.savedCloud.replace("{file}", (await api.saveImage(url, fileName)).file);
+    } catch (e) {
+      console.error(e);
+      return L.saveFailed;
+    }
   }
   const a = document.createElement("a");
   a.href = url;
-  a.download = "mieru.png";
+  a.download = fileName;
   a.click();
+  return L.savedFile.replace("{file}", fileName);
 }
 
-async function openShareDialog({ text, canvas, name }) {
+async function openShareDialog({ text, canvas, name, fileName }) {
   const L = t();
   $("#share-close").textContent = L.close;
   const body = $("#share-body");
   if (canvas) {
     const url = canvas.toDataURL("image/png");
-    const file = await canvasFile(canvas, "mieru.png");
+    const file = await canvasFile(canvas, fileName);
     const canShareFile = file && navigator.canShare?.({ files: [file] });
+    // On the computer the local server can save into iCloud Drive, which the phone also sees.
+    const folder = (await api.imageFolder?.()) ?? false;
     body.innerHTML = `
-      <p class="small muted">${esc(L.imageHint)}</p>
-      <img class="share-img" src="${url}" alt="${esc(name)}">
+      ${isTouch ? `<p class="save-hint"><strong>${esc(L.imageHintTitle)}</strong><br>${esc(L.imageHint)}</p>` : ""}
       <div class="share-grid">
-        <button type="button" class="share-btn" id="share-save">${esc(L.saveImage)}</button>
         ${canShareFile ? `<button type="button" class="share-btn" id="share-file">${esc(L.shareImageBtn)}</button>` : ""}
-      </div>`;
-    $("#share-file")?.addEventListener("click", () => navigator.share({ files: [file], title: name }).catch(() => {}));
-    $("#share-save").addEventListener("click", () => saveImage(file, url));
+        <button type="button" class="share-btn ${canShareFile ? "" : "share-wide"}" id="share-save">${esc(folder ? L.saveCloud : L.saveImage)}</button>
+      </div>
+      <p class="small" id="save-status" role="status" hidden></p>
+      <img class="share-img" src="${url}" alt="${esc(name)}">
+      <p class="small muted">${esc(L.imageAgain)}</p>`;
+    const say = (msg) => { const el = $("#save-status"); el.textContent = msg; el.hidden = !msg; };
+    $("#share-file")?.addEventListener("click", () =>
+      navigator.share({ files: [file], title: name }).catch((e) => { if (e?.name !== "AbortError") say(L.saveFailed); }));
+    $("#share-save").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      say(await saveImage(file, url, fileName, folder));
+      btn.disabled = false;
+    });
   } else {
     body.innerHTML = `<p class="small muted">${esc(L.copyManual)}</p><textarea class="share-text" readonly rows="12">${esc(text)}</textarea>`;
   }

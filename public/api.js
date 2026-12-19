@@ -11,6 +11,15 @@ export const api = {
   /** @param images {media_type, data(base64)}[] */
   analyze: (images, lang) => post("/api/analyze", { images, lang }),
   compare: (items, goal, lang) => post("/api/compare", { items, goal, lang }),
+  /** True when the server can save images into a folder the phone also sees (iCloud Drive). */
+  async imageFolder() {
+    try {
+      return (await (await fetch("/api/status")).json()).imageFolder === true;
+    } catch {
+      return false;
+    }
+  },
+  saveImage: (dataUrl, name) => post("/api/save-image", { data: dataUrl.split(",")[1], name }),
   async isDemo() {
     try {
       return (await (await fetch("/api/status")).json()).demo === true;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resultText, compareText, keyPoints, lineUrl, mailUrl } from "../public/share.js";
+import { resultText, compareText, keyPoints, lineUrl, mailUrl, detailSections, imageFileName } from "../public/share.js";
 import { I18N } from "../public/i18n.js";
 import { demoResult } from "../lib/demo.js";
 
@@ -48,4 +48,19 @@ test("compare text lists each product with price per day", () => {
 test("share urls are encoded", () => {
   assert.equal(lineUrl("a b\n&"), "https://line.me/R/share?text=a%20b%0A%26");
   assert.equal(mailUrl("件名", "x"), "mailto:?subject=%E4%BB%B6%E5%90%8D&body=x");
+});
+
+test("image details include every ingredient, cautions and facts", () => {
+  const r = demoResult("ja");
+  const { facts, sections } = detailSections(r, L);
+  const ing = sections.find((s) => s.title.startsWith(L.ingredients));
+  assert.equal(ing.rows.length + ing.compact.length, r.ingredients.length);
+  assert.ok(ing.rows.some((x) => x.title === "ハイドロキノン" && x.text.includes("濃度表示なし")));
+  assert.equal(sections.find((s) => s.title === L.cautions).rows.length, 2);
+  assert.ok(facts.some(([k]) => k === L.origin));
+  assert.ok(!sections.some((s) => s.title === L.allergens)); // empty sections are left out
+});
+
+test("image file name is safe and dated", () => {
+  assert.equal(imageFileName("ミエール", 'A/B: "C"', new Date(2026, 11, 5)), "ミエール_A B C_2026-12-05.png");
 });

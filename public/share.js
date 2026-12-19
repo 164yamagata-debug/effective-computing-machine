@@ -123,7 +123,8 @@ function wrap(ctx, text, width, maxLines) {
   let line = "";
   for (const tok of String(text ?? "").replace(/\s*\n\s*/g, " ").match(TOKEN) ?? []) {
     const next = line + tok;
-    if (ctx.measureText(next).width <= width || !line.trim()) {
+    // Closing punctuation never starts a line; it hangs slightly past the edge instead.
+    if (ctx.measureText(next).width <= width || !line.trim() || /^[、。，．」』）】！？]$/.test(tok)) {
       line = next;
       continue;
     }
@@ -224,149 +225,216 @@ function footer(ctx, L, y) {
 async function render(draw) {
   const scratch = document.createElement("canvas").getContext("2d");
   const height = Math.ceil(await draw(scratch));
+  // iOS Safari refuses canvases above ~16.7 million pixels, so very long cards are scaled down.
+  const scale = Math.min(1, Math.sqrt(16_000_000 / (W * height)));
   const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = height;
-  await draw(canvas.getContext("2d"));
+  canvas.width = Math.floor(W * scale);
+  canvas.height = Math.floor(height * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, W, height + 2);
+  await draw(ctx);
   return canvas;
 }
 
-const today = (lang) => new Date().toLocaleDateString(lang, { year: "numeric", month: "short", day: "numeric" });
+const dateLabel = (lang, date) => new Date(date ?? Date.now()).toLocaleDateString(lang, { year: "numeric", month: "short", day: "numeric" });
 
-/** PNG card for one result. Returns a canvas. */
-export async function resultCard(r, thumb, L, lang) {
+/**
+ * Everything the result screen shows, as plain data for the image: titled sections in the
+ * same order as the screen. Rows have a level (colored label), a title, a side note and text.
+ */
+export function detailSections(r, L) {
+  const p = r.product ?? {};
+  const known = (s) => (s && s !== "unknown" ? s : "");
+  const days = r.supply?.days > 0 ? L.daysUnit.replace("{n}", r.supply.days) : "";
+  const facts = [
+    [L.brand, known(p.brand)],
+    [L.category, L.categories[p.category] ?? known(p.category)],
+    [L.origin, known(p.origin_country)],
+    [L.labelLang, (p.label_languages ?? []).join(", ")],
+    [L.supply, [r.supply?.per_day, days].filter(Boolean).join(" / ")],
+    [L.confidence, L.conf[r.confidence] ?? ""],
+  ].filter(([, v]) => v);
+
+  const fl = r.food_label;
+  const isFood = fl && fl.type && fl.type !== "not_food";
+  const ingredients = r.ingredients ?? [];
+  const ingTitle = (i) => i.name || i.original;
+  // Ingredients with something to say get a full row; the rest are listed compactly.
+  const needsRow = (i) => i.level !== "safe" && (isSerious(i.level) || i.note);
+  const byLevel = (a, b) => (SHARE_RANK[b.level] ?? 0) - (SHARE_RANK[a.level] ?? 0);
+
+  const sections = [
+    { title: L.ruleHits, rows: (r.rule_hits ?? []).map((h) => ({ level: h.level, title: h.matched, text: h.message })) },
+    {
+      title: L.labelType,
+      rows: isFood
+        ? [{ title: L.labelTypes[fl.type] ?? fl.type, side: fl.notification_number ? `${L.notifNo}${L.colon}${fl.notification_number}` : "", text: fl.explanation }]
+        : [],
+    },
+    { title: L.allergens, rows: (r.allergens ?? []).map((a) => ({ title: a.name, side: [L.allergenKinds[a.kind], a.source].filter(Boolean).join(" · ") })) },
+    { title: L.interactions, rows: (r.interactions ?? []).map((n) => ({ level: n.level, title: `${n.substance} × ${n.with_what}`, text: n.detail })) },
+    { title: L.intake, rows: (r.intake ?? []).map((n) => ({ level: n.level, title: n.nutrient, side: n.amount, text: n.detail })) },
+    { title: L.japanNotes, rows: (r.japan_notes ?? []).map((n) => ({ level: n.level, title: n.title, text: n.detail })) },
+    { title: L.cautions, rows: (r.cautions ?? []).map((c) => ({ title: c.title, side: c.who, text: c.detail })) },
+    {
+      title: ingredients.length ? `${L.ingredients} (${ingredients.length})` : L.ingredients,
+      rows: ingredients.filter(needsRow).sort(byLevel).map((i) => ({
+        level: i.level,
+        title: ingTitle(i),
+        side: [i.original !== ingTitle(i) ? i.original : "", i.purpose].filter(Boolean).join(" · "),
+        text: i.note,
+      })),
+      compact: ingredients.filter((i) => !needsRow(i)).map((i) => ({ level: i.level, title: ingTitle(i), side: i.purpose })),
+    },
+    { title: L.claims, rows: r.claims_check ? [{ text: r.claims_check }] : [] },
+    { title: L.missing, rows: r.missing ? [{ text: r.missing }] : [] },
+  ].filter((s) => s.rows.length || s.compact?.length);
+  return { facts, sections };
+}
+
+const IN = 36; // inner padding of a white card
+const INNER_W = W - PAD * 2 - IN * 2;
+
+// Draws wrapped text and returns the y below it.
+function textBlock(ctx, text, x, y, width, size, { color = C.text, weight = 400, maxLines = 99, leading = 1.45 } = {}) {
+  if (!text) return y;
+  ctx.font = font(size, weight);
+  ctx.fillStyle = color;
+  for (const l of wrap(ctx, text, width, maxLines)) {
+    ctx.fillText(l, x, y + size);
+    y += size * leading;
+  }
+  return y;
+}
+
+// A white card whose height follows its content: measured on a scratch context first.
+function cardBox(ctx, y, drawContent) {
+  const scratch = document.createElement("canvas").getContext("2d");
+  const h = drawContent(scratch, y + IN) + IN - y;
+  roundRect(ctx, PAD, y, W - PAD * 2, h, 28);
+  ctx.fillStyle = C.card;
+  ctx.fill();
+  drawContent(ctx, y + IN);
+  return y + h + 24;
+}
+
+function drawRow(ctx, row, y, L) {
+  const x = PAD + IN;
+  if (row.title) {
+    const lw = row.level ? pill(ctx, L.levels[row.level] ?? row.level, x, y, C[row.level] ?? C.unknown, 22) + 16 : 0;
+    y = Math.max(textBlock(ctx, row.title, x + lw, y, INNER_W - lw, 30, { weight: 700 }), y + (lw ? 40 : 0));
+  }
+  y = textBlock(ctx, row.side, x, y + 2, INNER_W, 24, { color: C.muted });
+  return textBlock(ctx, row.text, x, y + 2, INNER_W, 27);
+}
+
+function drawSection(ctx, sec, y, L) {
+  const x = PAD + IN;
+  y = textBlock(ctx, sec.title, x, y, INNER_W, 32, { weight: 800, color: C.accent }) + 12;
+  sec.rows.forEach((row, i) => {
+    if (i) {
+      ctx.fillStyle = C.line;
+      ctx.fillRect(x, y + 14, INNER_W, 2);
+      y += 32;
+    }
+    y = drawRow(ctx, row, y, L);
+  });
+  if (sec.compact?.length) {
+    if (sec.rows.length) y += 24;
+    const gap = 28;
+    const colW = (INNER_W - gap) / 2;
+    for (let i = 0; i < sec.compact.length; i += 2) {
+      let bottom = y;
+      sec.compact.slice(i, i + 2).forEach((c, col) => {
+        const cx = x + col * (colW + gap);
+        ctx.fillStyle = C[c.level] ?? C.unknown;
+        ctx.beginPath();
+        ctx.arc(cx + 8, y + 17, 8, 0, Math.PI * 2);
+        ctx.fill();
+        let yy = textBlock(ctx, c.title, cx + 28, y, colW - 28, 26, { weight: 600, maxLines: 2 });
+        yy = textBlock(ctx, c.side, cx + 28, yy, colW - 28, 22, { color: C.muted, maxLines: 2 });
+        bottom = Math.max(bottom, yy);
+      });
+      y = bottom + 14;
+    }
+  }
+  return y;
+}
+
+/** PNG card for one result, with the same details as the result screen. Returns a canvas. */
+export async function resultCard(r, thumb, L, lang, date) {
   const img = await loadImage(thumb);
   const sc = computeScore(r);
-  const p = r.product ?? {};
-  const pts = keyPoints(r, L, 4);
+  const { facts, sections } = detailSections(r, L);
 
   return render((ctx) => {
-    ctx.fillStyle = C.bg;
-    ctx.fillRect(0, 0, W, 4000);
-    header(ctx, L, today(lang));
+    header(ctx, L, dateLabel(lang, date));
 
-    // Product
-    let y = 170;
-    const thumbSize = 220;
+    // Product: photo, name and facts
+    let y = 160;
+    const thumbSize = 260;
     drawThumb(ctx, img, PAD, y, thumbSize);
-    const tx = PAD + thumbSize + 40;
+    const tx = PAD + thumbSize + 36;
     const tw = W - PAD - tx;
-    ctx.fillStyle = C.text;
-    ctx.font = font(44, 800);
-    let ty = y + 50;
-    for (const l of wrap(ctx, p.name, tw, 3)) {
-      ctx.fillText(l, tx, ty);
-      ty += 58;
+    let ty = textBlock(ctx, r.product?.name, tx, y, tw, 40, { weight: 800, maxLines: 5, leading: 1.35 }) + 12;
+    for (const [k, v] of facts) {
+      ctx.font = font(24, 600);
+      const kw = Math.min(ctx.measureText(k).width + 20, tw * 0.45);
+      textBlock(ctx, k, tx, ty, kw, 24, { color: C.muted, weight: 600, maxLines: 1 });
+      ty = textBlock(ctx, v, tx + kw, ty, tw - kw, 24, { maxLines: 3 }) + 4;
     }
-    ctx.font = font(28);
-    ctx.fillStyle = C.muted;
-    const meta = [p.brand, L.categories[p.category], p.origin_country].filter((s) => s && s !== "unknown").join(" · ");
-    for (const l of wrap(ctx, meta, tw, 2)) {
-      ctx.fillText(l, tx, ty + 4);
-      ty += 40;
-    }
-    y = Math.max(y + thumbSize, ty) + 40;
+    y = Math.max(y + thumbSize, ty) + 32;
 
-    // Score
-    const cardH = 260;
-    roundRect(ctx, PAD, y, W - PAD * 2, cardH, 28);
-    ctx.fillStyle = C.card;
-    ctx.fill();
-    const cx = PAD + 40 + 90;
-    const cy = y + cardH / 2;
-    const gc = GRADE_COLOR[sc.grade] ?? C.unknown;
-    ctx.lineWidth = 22;
-    ctx.lineCap = "round";
-    ctx.strokeStyle = C.line;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 90, 0, Math.PI * 2);
-    ctx.stroke();
-    if (sc.score) {
-      ctx.strokeStyle = gc;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 90, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * sc.score) / 100);
-      ctx.stroke();
-    }
-    ctx.textAlign = "center";
-    ctx.fillStyle = C.text;
-    ctx.font = font(64, 800);
-    ctx.fillText(sc.score ?? "—", cx, cy + 14);
-    ctx.fillStyle = gc;
-    ctx.font = font(30, 800);
-    ctx.fillText(sc.grade ?? "", cx, cy + 56);
-    ctx.textAlign = "left";
-    const sx = cx + 90 + 50;
-    const sw = W - PAD - 40 - sx;
-    ctx.fillStyle = C.muted;
-    ctx.font = font(28, 600);
-    ctx.fillText(L.scoreTitle, sx, y + 64);
-    ctx.fillStyle = C.text;
-    ctx.font = font(34, 700);
-    let sy = y + 112;
-    for (const l of wrap(ctx, sc.score === null ? L.scoreNone : L.gradeDesc[sc.grade], sw, 2)) {
-      ctx.fillText(l, sx, sy);
-      sy += 46;
-    }
-    const level = r.overall?.level ?? "unknown";
-    pill(ctx, `${L.overall}${L.colon}${L.levels[level] ?? level}`, sx, Math.min(sy, y + cardH - 76), C[level] ?? C.unknown);
-    y += cardH + 48;
-
-    // Summary
-    ctx.fillStyle = C.text;
-    ctx.font = font(32);
-    for (const l of wrap(ctx, r.overall?.summary, W - PAD * 2, 5)) {
-      ctx.fillText(l, PAD, y + 30);
-      y += 48;
-    }
-    y += 40;
-
-    // Key points
-    ctx.font = font(32, 800);
-    ctx.fillStyle = C.text;
-    ctx.fillText(L.keyPoints, PAD, y + 30);
-    y += 60;
-    if (!pts.length) {
-      ctx.font = font(30);
-      ctx.fillStyle = C.muted;
-      ctx.fillText(L.noKeyPoints, PAD, y + 30);
-      y += 60;
-    }
-    for (const k of pts) {
-      const color = C[k.level] ?? C.unknown;
-      const label = L.levels[k.level] ?? k.level;
-      const lw = pill(ctx, label, PAD, y, color, 24);
-      ctx.fillStyle = C.text;
-      ctx.font = font(32, 700);
-      const [title] = wrap(ctx, k.title, W - PAD * 2 - lw - 20, 1);
-      ctx.fillText(title ?? "", PAD + lw + 20, y + 30);
-      y += 52;
-      if (k.detail) {
-        ctx.fillStyle = C.muted;
-        ctx.font = font(26);
-        for (const l of wrap(ctx, k.detail, W - PAD * 2, 2)) {
-          ctx.fillText(l, PAD, y + 26);
-          y += 38;
-        }
+    // Score, what lowered it, and the overall verdict
+    y = cardBox(ctx, y, (c, top) => {
+      const cx = PAD + IN + 100;
+      const cy = top + 100;
+      const gc = GRADE_COLOR[sc.grade] ?? C.unknown;
+      c.lineWidth = 22;
+      c.lineCap = "round";
+      c.strokeStyle = C.line;
+      c.beginPath();
+      c.arc(cx, cy, 88, 0, Math.PI * 2);
+      c.stroke();
+      if (sc.score) {
+        c.strokeStyle = gc;
+        c.beginPath();
+        c.arc(cx, cy, 88, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * sc.score) / 100);
+        c.stroke();
       }
-      y += 22;
-    }
+      c.textAlign = "center";
+      c.fillStyle = C.text;
+      c.font = font(64, 800);
+      c.fillText(sc.score ?? "—", cx, cy + 14);
+      c.fillStyle = gc;
+      c.font = font(30, 800);
+      c.fillText(sc.grade ?? "", cx, cy + 56);
+      c.textAlign = "left";
 
-    // Allergens
-    if (r.allergens?.length) {
-      y += 10;
-      ctx.font = font(30, 800);
-      ctx.fillStyle = C.text;
-      ctx.fillText(L.allergens, PAD, y + 30);
-      y += 50;
-      ctx.font = font(30);
-      for (const l of wrap(ctx, r.allergens.map((a) => a.name).join(L.colon === "：" ? "、" : ", "), W - PAD * 2, 2)) {
-        ctx.fillText(l, PAD, y + 30);
-        y += 44;
+      const sx = cx + 100 + 40;
+      const sw = W - PAD - IN - sx;
+      let sy = textBlock(c, L.scoreTitle, sx, top, sw, 26, { color: C.muted, weight: 600 });
+      sy = textBlock(c, sc.score === null ? L.scoreNone : L.gradeDesc[sc.grade], sx, sy, sw, 34, { weight: 700 }) + 8;
+      const level = r.overall?.level ?? "unknown";
+      pill(c, `${L.overall}${L.colon}${L.levels[level] ?? level}`, sx, sy, C[level] ?? C.unknown, 26);
+      sy += 60;
+      for (const d of sc.deductions.slice(0, 8)) {
+        const pts = `−${d.points}`;
+        c.font = font(25, 700);
+        const pw = c.measureText(pts).width;
+        c.fillStyle = C[d.level] ?? C.unknown;
+        c.fillText(pts, sx + sw - pw, sy + 25);
+        sy = textBlock(c, d.label === "claims" ? L.claims : d.label, sx, sy, sw - pw - 20, 25, { maxLines: 1 });
       }
-      y += 20;
-    }
+      if (sc.deductions.length > 8) sy = textBlock(c, `+${sc.deductions.length - 8}`, sx, sy, sw, 25, { color: C.muted });
+      const bottom = Math.max(sy, top + 210);
+      return r.overall?.summary ? textBlock(c, r.overall.summary, PAD + IN, bottom + 16, INNER_W, 30, { leading: 1.5 }) : bottom;
+    });
 
-    return footer(ctx, L, y + 20);
+    for (const sec of sections) y = cardBox(ctx, y, (c, top) => drawSection(c, sec, top, L));
+    return footer(ctx, L, y + 16);
   });
 }
 
@@ -374,9 +442,7 @@ export async function resultCard(r, thumb, L, lang) {
 export async function compareCard(entries, L, lang, pricePerDay = () => null) {
   const imgs = await Promise.all(entries.map((e) => loadImage(e.thumb)));
   return render((ctx) => {
-    ctx.fillStyle = C.bg;
-    ctx.fillRect(0, 0, W, 4000);
-    header(ctx, L, today(lang));
+    header(ctx, L, dateLabel(lang));
     let y = 200;
     ctx.fillStyle = C.text;
     ctx.font = font(44, 800);
@@ -386,10 +452,22 @@ export async function compareCard(entries, L, lang, pricePerDay = () => null) {
     entries.forEach((e, idx) => {
       const r = e.result;
       const sc = computeScore(r);
-      const rowH = 260;
+      const points = keyPoints(r, L, 5);
+      const facts = [
+        [L.supply, [r.supply?.per_day, r.supply?.days > 0 ? L.daysUnit.replace("{n}", r.supply.days) : ""].filter(Boolean).join(" / ")],
+        [L.allergens, (r.allergens ?? []).map((a) => a.name).join(", ")],
+      ].filter(([, v]) => v);
+      const details = (c, top) => {
+        let yy = textBlock(c, r.overall?.summary, PAD + IN, top, INNER_W, 26) + 12;
+        for (const [k, v] of facts) yy = textBlock(c, `${k}${L.colon}${v}`, PAD + IN, yy, INNER_W, 25, { color: C.muted }) + 4;
+        for (const k of points) yy = drawRow(c, { level: k.level, title: k.title, text: k.detail }, yy + 14, L);
+        return yy;
+      };
+      const rowH = details(document.createElement("canvas").getContext("2d"), y + 250) + IN - y;
       roundRect(ctx, PAD, y, W - PAD * 2, rowH, 28);
       ctx.fillStyle = C.card;
       ctx.fill();
+      details(ctx, y + 250);
       drawThumb(ctx, imgs[idx], PAD + 24, y + 40, 180);
 
       // Score box on the right
@@ -429,6 +507,14 @@ export async function compareCard(entries, L, lang, pricePerDay = () => null) {
 
     return footer(ctx, L, y + 16);
   });
+}
+
+/** File name for a saved image, e.g. "ミエール_商品名_2026-12-15.png". */
+export function imageFileName(appName, name, date) {
+  const d = new Date(date ?? Date.now());
+  const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+  const clean = [...String(name ?? "").replace(/[\\/:*?"<>|\p{C}]/gu, " ").replace(/\s+/g, " ").trim()].slice(0, 40).join("").trim();
+  return `${[appName, clean, day].filter(Boolean).join("_")}.png`;
 }
 
 /** canvas → PNG File (for the Web Share API, where available). */

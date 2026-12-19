@@ -367,7 +367,10 @@ body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 .share-dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 .share-body { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
 .share-body p { margin: 0; }
-.share-img { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
+.share-img { -webkit-touch-callout: default; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
+.save-hint { font-size: 14px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+#save-status { font-weight: 600; overflow-wrap: anywhere; }
+.h-img { font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); background: none; border: none; padding: 4px 8px; cursor: pointer; }
 .share-text {
   width: 100%; font: inherit; font-size: 16px; padding: 10px; border-radius: 10px;
   border: 1px solid var(--line); background: var(--bg); color: var(--text); resize: vertical;
@@ -487,7 +490,8 @@ const PROMPTS = {"analysisSchema":"{\"type\":\"object\",\"properties\":{\"readab
 // ---- public/i18n.js ----
 const I18N = {
   ja: {
-    colon: "：", appName: "ミエール", shareTitle: "この結果を共有", compareShareTitle: "比較結果を共有", shareLine: "LINEで送る", shareMail: "メール", shareCopy: "文章をコピー", shareImage: "画像にする", shareMore: "ほかのアプリで共有", copied: "コピーしました。LINEなどに貼り付けて送れます。", copyManual: "下の文章を長押しして、すべて選択 → コピーしてください。", imageHint: "画像を長押しして「“写真”に保存」を選ぶと、LINEやSNSで送れます。", imageMaking: "画像を作成中…", saveImage: "画像を保存", shareImageBtn: "画像を共有", close: "閉じる", keyPoints: "主な注意点", noKeyPoints: "大きな注意点はありません", compareHeading: "{n}商品の比較", madeWith: "ミエールで調べました", scoreText: "{score}点（{grade}）", mailSubject: "ミエールの結果：{name}", mailSubjectCompare: "ミエールの比較結果",
+    imageHintTitle: "iPhoneの「写真」アプリに保存するには", saveCloud: "iCloud Driveに保存", savedCloud: "保存しました：iCloud Drive →「ミエール」→ {file}。iPhoneでは「ファイル」アプリから開けます。", savedFile: "「{file}」を保存しました。見つからないときは、iPhoneなら「ファイル」アプリ、パソコンなら「ダウンロード」フォルダを見てください。", saveFailed: "保存できませんでした。画像を長押し（パソコンは右クリック）して保存してください。", imageAgain: "この画像は「履歴」の「画像を見る」からいつでも開けます。", viewImage: "画像を見る",
+    colon: "：", appName: "ミエール", shareTitle: "この結果を共有", compareShareTitle: "比較結果を共有", shareLine: "LINEで送る", shareMail: "メール", shareCopy: "文章をコピー", shareImage: "画像にする", shareMore: "ほかのアプリで共有", copied: "コピーしました。LINEなどに貼り付けて送れます。", copyManual: "下の文章を長押しして、すべて選択 → コピーしてください。", imageHint: "下の画像を長押し →「“写真”に保存」（または「写真に追加」）を選びます。", imageMaking: "画像を作成中…", saveImage: "ファイルとして保存", shareImageBtn: "写真に保存・送る", close: "閉じる", keyPoints: "主な注意点", noKeyPoints: "大きな注意点はありません", compareHeading: "{n}商品の比較", madeWith: "ミエールで調べました", scoreText: "{score}点（{grade}）", mailSubject: "ミエールの結果：{name}", mailSubjectCompare: "ミエールの比較結果",
     scoreTitle: "ミエールスコア", scoreNone: "成分表が写っていないため、点数を付けられません。裏面の写真を追加してください。",
     gradeDesc: { A: "気になる成分はほとんどありません", B: "少し気になる成分があります", C: "注意したい成分があります", D: "要注意の成分が含まれます", E: "使用を避けたい成分が含まれます" },
     noDeductions: "減点はありません。", claims: "表示・宣伝文句の問題", scoreHow: "点数の計算方法",
@@ -528,7 +532,8 @@ const I18N = {
     },
   },
   en: {
-    colon: ": ", appName: "Mieru", shareTitle: "Share this result", compareShareTitle: "Share this comparison", shareLine: "Send via LINE", shareMail: "Email", shareCopy: "Copy text", shareImage: "Make image", shareMore: "Share to other apps", copied: "Copied. Paste it into LINE or any app.", copyManual: "Press and hold the text below, Select All, then Copy.", imageHint: "Press and hold the image and choose Save to Photos, then send it via LINE or social media.", imageMaking: "Creating image…", saveImage: "Save image", shareImageBtn: "Share image", close: "Close", keyPoints: "Key points", noKeyPoints: "No major concerns", compareHeading: "Comparing {n} products", madeWith: "Checked with Mieru", scoreText: "{score}/100 ({grade})", mailSubject: "Mieru result: {name}", mailSubjectCompare: "Mieru comparison",
+    imageHintTitle: "To save it in the Photos app", saveCloud: "Save to iCloud Drive (also on your iPhone)", savedCloud: "Saved: iCloud Drive > ミエール > {file}. On iPhone, open it in the Files app.", savedFile: "Saved \"{file}\". If you cannot find it, look in the Files app (iPhone) or the Downloads folder (computer).", saveFailed: "Could not save. Press and hold the image (right-click on a computer) to save it.", imageAgain: "You can reopen this image any time from History with View image.", viewImage: "View image",
+    colon: ": ", appName: "Mieru", shareTitle: "Share this result", compareShareTitle: "Share this comparison", shareLine: "Send via LINE", shareMail: "Email", shareCopy: "Copy text", shareImage: "Make image", shareMore: "Share to other apps", copied: "Copied. Paste it into LINE or any app.", copyManual: "Press and hold the text below, Select All, then Copy.", imageHint: "Press and hold the image below, then choose Save to Photos (or Add to Photos).", imageMaking: "Creating image…", saveImage: "Save as file", shareImageBtn: "Save to Photos / send", close: "Close", keyPoints: "Key points", noKeyPoints: "No major concerns", compareHeading: "Comparing {n} products", madeWith: "Checked with Mieru", scoreText: "{score}/100 ({grade})", mailSubject: "Mieru result: {name}", mailSubjectCompare: "Mieru comparison",
     scoreTitle: "Mieru score", scoreNone: "No ingredient list in the photos, so no score. Add a photo of the back label.",
     gradeDesc: { A: "Few or no ingredients of concern", B: "A few minor concerns", C: "Some ingredients to watch", D: "Contains ingredients that need care", E: "Contains ingredients best avoided" },
     noDeductions: "No deductions.", claims: "Problematic claims", scoreHow: "How the score works",
@@ -569,7 +574,8 @@ const I18N = {
     },
   },
   zh: {
-    colon: "：", appName: "Mieru", shareTitle: "分享此结果", compareShareTitle: "分享比较结果", shareLine: "通过LINE发送", shareMail: "邮件", shareCopy: "复制文字", shareImage: "生成图片", shareMore: "分享到其他应用", copied: "已复制。可粘贴到LINE等应用发送。", copyManual: "请长按下方文字，全选后复制。", imageHint: "长按图片并选择“存储到照片”，即可通过LINE或社交媒体发送。", imageMaking: "正在生成图片…", saveImage: "保存图片", shareImageBtn: "分享图片", close: "关闭", keyPoints: "主要注意事项", noKeyPoints: "没有重大注意事项", compareHeading: "{n}款商品比较", madeWith: "由Mieru检查", scoreText: "{score}分（{grade}）", mailSubject: "Mieru结果：{name}", mailSubjectCompare: "Mieru比较结果",
+    imageHintTitle: "保存到“照片”应用的方法", saveCloud: "保存到iCloud云盘（iPhone也能看）", savedCloud: "已保存：iCloud云盘 →“ミエール”→ {file}。在iPhone上可用“文件”应用打开。", savedFile: "已保存“{file}”。如果找不到，请查看“文件”应用（iPhone）或“下载”文件夹（电脑）。", saveFailed: "无法保存。请长按图片（电脑上点右键）保存。", imageAgain: "随时可从“历史”的“查看图片”再次打开此图片。", viewImage: "查看图片",
+    colon: "：", appName: "Mieru", shareTitle: "分享此结果", compareShareTitle: "分享比较结果", shareLine: "通过LINE发送", shareMail: "邮件", shareCopy: "复制文字", shareImage: "生成图片", shareMore: "分享到其他应用", copied: "已复制。可粘贴到LINE等应用发送。", copyManual: "请长按下方文字，全选后复制。", imageHint: "长按下方图片，选择“存储到照片”（或“添加到照片”）。", imageMaking: "正在生成图片…", saveImage: "保存为文件", shareImageBtn: "存储到照片・发送", close: "关闭", keyPoints: "主要注意事项", noKeyPoints: "没有重大注意事项", compareHeading: "{n}款商品比较", madeWith: "由Mieru检查", scoreText: "{score}分（{grade}）", mailSubject: "Mieru结果：{name}", mailSubjectCompare: "Mieru比较结果",
     scoreTitle: "Mieru评分", scoreNone: "照片中没有成分表，无法评分。请补拍背面。",
     gradeDesc: { A: "几乎没有需要担心的成分", B: "有少量需留意的成分", C: "含有需注意的成分", D: "含有需警惕的成分", E: "含有最好避免的成分" },
     noDeductions: "没有扣分。", claims: "标示・宣传语的问题", scoreHow: "评分方法",
@@ -610,7 +616,8 @@ const I18N = {
     },
   },
   ko: {
-    colon: ": ", appName: "미에루", shareTitle: "이 결과 공유", compareShareTitle: "비교 결과 공유", shareLine: "LINE으로 보내기", shareMail: "메일", shareCopy: "텍스트 복사", shareImage: "이미지로 만들기", shareMore: "다른 앱으로 공유", copied: "복사했습니다. LINE 등에 붙여넣어 보낼 수 있어요.", copyManual: "아래 텍스트를 길게 눌러 전체 선택 후 복사하세요.", imageHint: "이미지를 길게 눌러 '사진에 저장'을 선택하면 LINE이나 SNS로 보낼 수 있어요.", imageMaking: "이미지 만드는 중…", saveImage: "이미지 저장", shareImageBtn: "이미지 공유", close: "닫기", keyPoints: "주요 주의점", noKeyPoints: "큰 주의점은 없습니다", compareHeading: "{n}개 상품 비교", madeWith: "미에루로 확인했어요", scoreText: "{score}점({grade})", mailSubject: "미에루 결과: {name}", mailSubjectCompare: "미에루 비교 결과",
+    imageHintTitle: "\"사진\" 앱에 저장하려면", saveCloud: "iCloud Drive에 저장 (iPhone에서도 볼 수 있음)", savedCloud: "저장했습니다: iCloud Drive → 'ミエール' → {file}. iPhone에서는 '파일' 앱에서 열 수 있어요.", savedFile: "'{file}'을(를) 저장했습니다. 찾을 수 없으면 iPhone은 '파일' 앱, 컴퓨터는 '다운로드' 폴더를 확인하세요.", saveFailed: "저장하지 못했습니다. 이미지를 길게 눌러(컴퓨터는 우클릭) 저장하세요.", imageAgain: "이 이미지는 기록의 '이미지 보기'에서 언제든지 다시 열 수 있어요.", viewImage: "이미지 보기",
+    colon: ": ", appName: "미에루", shareTitle: "이 결과 공유", compareShareTitle: "비교 결과 공유", shareLine: "LINE으로 보내기", shareMail: "메일", shareCopy: "텍스트 복사", shareImage: "이미지로 만들기", shareMore: "다른 앱으로 공유", copied: "복사했습니다. LINE 등에 붙여넣어 보낼 수 있어요.", copyManual: "아래 텍스트를 길게 눌러 전체 선택 후 복사하세요.", imageHint: "아래 이미지를 길게 눌러 '사진에 저장'(또는 '사진에 추가')을 선택하세요.", imageMaking: "이미지 만드는 중…", saveImage: "파일로 저장", shareImageBtn: "사진에 저장・보내기", close: "닫기", keyPoints: "주요 주의점", noKeyPoints: "큰 주의점은 없습니다", compareHeading: "{n}개 상품 비교", madeWith: "미에루로 확인했어요", scoreText: "{score}점({grade})", mailSubject: "미에루 결과: {name}", mailSubjectCompare: "미에루 비교 결과",
     scoreTitle: "미에루 점수", scoreNone: "사진에 성분표가 없어 점수를 매길 수 없습니다. 뒷면 사진을 추가하세요.",
     gradeDesc: { A: "신경 쓰이는 성분이 거의 없습니다", B: "조금 신경 쓰이는 성분이 있습니다", C: "주의할 성분이 있습니다", D: "요주의 성분이 포함되어 있습니다", E: "피하는 것이 좋은 성분이 포함되어 있습니다" },
     noDeductions: "감점이 없습니다.", claims: "표시·광고 문구 문제", scoreHow: "점수 계산 방법",
@@ -1304,7 +1311,8 @@ function wrap(ctx, text, width, maxLines) {
   let line = "";
   for (const tok of String(text ?? "").replace(/\s*\n\s*/g, " ").match(TOKEN) ?? []) {
     const next = line + tok;
-    if (ctx.measureText(next).width <= width || !line.trim()) {
+    // Closing punctuation never starts a line; it hangs slightly past the edge instead.
+    if (ctx.measureText(next).width <= width || !line.trim() || /^[、。，．」』）】！？]$/.test(tok)) {
       line = next;
       continue;
     }
@@ -1405,149 +1413,216 @@ function footer(ctx, L, y) {
 async function render(draw) {
   const scratch = document.createElement("canvas").getContext("2d");
   const height = Math.ceil(await draw(scratch));
+  // iOS Safari refuses canvases above ~16.7 million pixels, so very long cards are scaled down.
+  const scale = Math.min(1, Math.sqrt(16_000_000 / (W * height)));
   const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = height;
-  await draw(canvas.getContext("2d"));
+  canvas.width = Math.floor(W * scale);
+  canvas.height = Math.floor(height * scale);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, W, height + 2);
+  await draw(ctx);
   return canvas;
 }
 
-const today = (lang) => new Date().toLocaleDateString(lang, { year: "numeric", month: "short", day: "numeric" });
+const dateLabel = (lang, date) => new Date(date ?? Date.now()).toLocaleDateString(lang, { year: "numeric", month: "short", day: "numeric" });
 
-/** PNG card for one result. Returns a canvas. */
-async function resultCard(r, thumb, L, lang) {
+/**
+ * Everything the result screen shows, as plain data for the image: titled sections in the
+ * same order as the screen. Rows have a level (colored label), a title, a side note and text.
+ */
+function detailSections(r, L) {
+  const p = r.product ?? {};
+  const known = (s) => (s && s !== "unknown" ? s : "");
+  const days = r.supply?.days > 0 ? L.daysUnit.replace("{n}", r.supply.days) : "";
+  const facts = [
+    [L.brand, known(p.brand)],
+    [L.category, L.categories[p.category] ?? known(p.category)],
+    [L.origin, known(p.origin_country)],
+    [L.labelLang, (p.label_languages ?? []).join(", ")],
+    [L.supply, [r.supply?.per_day, days].filter(Boolean).join(" / ")],
+    [L.confidence, L.conf[r.confidence] ?? ""],
+  ].filter(([, v]) => v);
+
+  const fl = r.food_label;
+  const isFood = fl && fl.type && fl.type !== "not_food";
+  const ingredients = r.ingredients ?? [];
+  const ingTitle = (i) => i.name || i.original;
+  // Ingredients with something to say get a full row; the rest are listed compactly.
+  const needsRow = (i) => i.level !== "safe" && (isSerious(i.level) || i.note);
+  const byLevel = (a, b) => (SHARE_RANK[b.level] ?? 0) - (SHARE_RANK[a.level] ?? 0);
+
+  const sections = [
+    { title: L.ruleHits, rows: (r.rule_hits ?? []).map((h) => ({ level: h.level, title: h.matched, text: h.message })) },
+    {
+      title: L.labelType,
+      rows: isFood
+        ? [{ title: L.labelTypes[fl.type] ?? fl.type, side: fl.notification_number ? `${L.notifNo}${L.colon}${fl.notification_number}` : "", text: fl.explanation }]
+        : [],
+    },
+    { title: L.allergens, rows: (r.allergens ?? []).map((a) => ({ title: a.name, side: [L.allergenKinds[a.kind], a.source].filter(Boolean).join(" · ") })) },
+    { title: L.interactions, rows: (r.interactions ?? []).map((n) => ({ level: n.level, title: `${n.substance} × ${n.with_what}`, text: n.detail })) },
+    { title: L.intake, rows: (r.intake ?? []).map((n) => ({ level: n.level, title: n.nutrient, side: n.amount, text: n.detail })) },
+    { title: L.japanNotes, rows: (r.japan_notes ?? []).map((n) => ({ level: n.level, title: n.title, text: n.detail })) },
+    { title: L.cautions, rows: (r.cautions ?? []).map((c) => ({ title: c.title, side: c.who, text: c.detail })) },
+    {
+      title: ingredients.length ? `${L.ingredients} (${ingredients.length})` : L.ingredients,
+      rows: ingredients.filter(needsRow).sort(byLevel).map((i) => ({
+        level: i.level,
+        title: ingTitle(i),
+        side: [i.original !== ingTitle(i) ? i.original : "", i.purpose].filter(Boolean).join(" · "),
+        text: i.note,
+      })),
+      compact: ingredients.filter((i) => !needsRow(i)).map((i) => ({ level: i.level, title: ingTitle(i), side: i.purpose })),
+    },
+    { title: L.claims, rows: r.claims_check ? [{ text: r.claims_check }] : [] },
+    { title: L.missing, rows: r.missing ? [{ text: r.missing }] : [] },
+  ].filter((s) => s.rows.length || s.compact?.length);
+  return { facts, sections };
+}
+
+const IN = 36; // inner padding of a white card
+const INNER_W = W - PAD * 2 - IN * 2;
+
+// Draws wrapped text and returns the y below it.
+function textBlock(ctx, text, x, y, width, size, { color = C.text, weight = 400, maxLines = 99, leading = 1.45 } = {}) {
+  if (!text) return y;
+  ctx.font = font(size, weight);
+  ctx.fillStyle = color;
+  for (const l of wrap(ctx, text, width, maxLines)) {
+    ctx.fillText(l, x, y + size);
+    y += size * leading;
+  }
+  return y;
+}
+
+// A white card whose height follows its content: measured on a scratch context first.
+function cardBox(ctx, y, drawContent) {
+  const scratch = document.createElement("canvas").getContext("2d");
+  const h = drawContent(scratch, y + IN) + IN - y;
+  roundRect(ctx, PAD, y, W - PAD * 2, h, 28);
+  ctx.fillStyle = C.card;
+  ctx.fill();
+  drawContent(ctx, y + IN);
+  return y + h + 24;
+}
+
+function drawRow(ctx, row, y, L) {
+  const x = PAD + IN;
+  if (row.title) {
+    const lw = row.level ? pill(ctx, L.levels[row.level] ?? row.level, x, y, C[row.level] ?? C.unknown, 22) + 16 : 0;
+    y = Math.max(textBlock(ctx, row.title, x + lw, y, INNER_W - lw, 30, { weight: 700 }), y + (lw ? 40 : 0));
+  }
+  y = textBlock(ctx, row.side, x, y + 2, INNER_W, 24, { color: C.muted });
+  return textBlock(ctx, row.text, x, y + 2, INNER_W, 27);
+}
+
+function drawSection(ctx, sec, y, L) {
+  const x = PAD + IN;
+  y = textBlock(ctx, sec.title, x, y, INNER_W, 32, { weight: 800, color: C.accent }) + 12;
+  sec.rows.forEach((row, i) => {
+    if (i) {
+      ctx.fillStyle = C.line;
+      ctx.fillRect(x, y + 14, INNER_W, 2);
+      y += 32;
+    }
+    y = drawRow(ctx, row, y, L);
+  });
+  if (sec.compact?.length) {
+    if (sec.rows.length) y += 24;
+    const gap = 28;
+    const colW = (INNER_W - gap) / 2;
+    for (let i = 0; i < sec.compact.length; i += 2) {
+      let bottom = y;
+      sec.compact.slice(i, i + 2).forEach((c, col) => {
+        const cx = x + col * (colW + gap);
+        ctx.fillStyle = C[c.level] ?? C.unknown;
+        ctx.beginPath();
+        ctx.arc(cx + 8, y + 17, 8, 0, Math.PI * 2);
+        ctx.fill();
+        let yy = textBlock(ctx, c.title, cx + 28, y, colW - 28, 26, { weight: 600, maxLines: 2 });
+        yy = textBlock(ctx, c.side, cx + 28, yy, colW - 28, 22, { color: C.muted, maxLines: 2 });
+        bottom = Math.max(bottom, yy);
+      });
+      y = bottom + 14;
+    }
+  }
+  return y;
+}
+
+/** PNG card for one result, with the same details as the result screen. Returns a canvas. */
+async function resultCard(r, thumb, L, lang, date) {
   const img = await loadImage(thumb);
   const sc = computeScore(r);
-  const p = r.product ?? {};
-  const pts = keyPoints(r, L, 4);
+  const { facts, sections } = detailSections(r, L);
 
   return render((ctx) => {
-    ctx.fillStyle = C.bg;
-    ctx.fillRect(0, 0, W, 4000);
-    header(ctx, L, today(lang));
+    header(ctx, L, dateLabel(lang, date));
 
-    // Product
-    let y = 170;
-    const thumbSize = 220;
+    // Product: photo, name and facts
+    let y = 160;
+    const thumbSize = 260;
     drawThumb(ctx, img, PAD, y, thumbSize);
-    const tx = PAD + thumbSize + 40;
+    const tx = PAD + thumbSize + 36;
     const tw = W - PAD - tx;
-    ctx.fillStyle = C.text;
-    ctx.font = font(44, 800);
-    let ty = y + 50;
-    for (const l of wrap(ctx, p.name, tw, 3)) {
-      ctx.fillText(l, tx, ty);
-      ty += 58;
+    let ty = textBlock(ctx, r.product?.name, tx, y, tw, 40, { weight: 800, maxLines: 5, leading: 1.35 }) + 12;
+    for (const [k, v] of facts) {
+      ctx.font = font(24, 600);
+      const kw = Math.min(ctx.measureText(k).width + 20, tw * 0.45);
+      textBlock(ctx, k, tx, ty, kw, 24, { color: C.muted, weight: 600, maxLines: 1 });
+      ty = textBlock(ctx, v, tx + kw, ty, tw - kw, 24, { maxLines: 3 }) + 4;
     }
-    ctx.font = font(28);
-    ctx.fillStyle = C.muted;
-    const meta = [p.brand, L.categories[p.category], p.origin_country].filter((s) => s && s !== "unknown").join(" · ");
-    for (const l of wrap(ctx, meta, tw, 2)) {
-      ctx.fillText(l, tx, ty + 4);
-      ty += 40;
-    }
-    y = Math.max(y + thumbSize, ty) + 40;
+    y = Math.max(y + thumbSize, ty) + 32;
 
-    // Score
-    const cardH = 260;
-    roundRect(ctx, PAD, y, W - PAD * 2, cardH, 28);
-    ctx.fillStyle = C.card;
-    ctx.fill();
-    const cx = PAD + 40 + 90;
-    const cy = y + cardH / 2;
-    const gc = GRADE_COLOR[sc.grade] ?? C.unknown;
-    ctx.lineWidth = 22;
-    ctx.lineCap = "round";
-    ctx.strokeStyle = C.line;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 90, 0, Math.PI * 2);
-    ctx.stroke();
-    if (sc.score) {
-      ctx.strokeStyle = gc;
-      ctx.beginPath();
-      ctx.arc(cx, cy, 90, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * sc.score) / 100);
-      ctx.stroke();
-    }
-    ctx.textAlign = "center";
-    ctx.fillStyle = C.text;
-    ctx.font = font(64, 800);
-    ctx.fillText(sc.score ?? "—", cx, cy + 14);
-    ctx.fillStyle = gc;
-    ctx.font = font(30, 800);
-    ctx.fillText(sc.grade ?? "", cx, cy + 56);
-    ctx.textAlign = "left";
-    const sx = cx + 90 + 50;
-    const sw = W - PAD - 40 - sx;
-    ctx.fillStyle = C.muted;
-    ctx.font = font(28, 600);
-    ctx.fillText(L.scoreTitle, sx, y + 64);
-    ctx.fillStyle = C.text;
-    ctx.font = font(34, 700);
-    let sy = y + 112;
-    for (const l of wrap(ctx, sc.score === null ? L.scoreNone : L.gradeDesc[sc.grade], sw, 2)) {
-      ctx.fillText(l, sx, sy);
-      sy += 46;
-    }
-    const level = r.overall?.level ?? "unknown";
-    pill(ctx, `${L.overall}${L.colon}${L.levels[level] ?? level}`, sx, Math.min(sy, y + cardH - 76), C[level] ?? C.unknown);
-    y += cardH + 48;
-
-    // Summary
-    ctx.fillStyle = C.text;
-    ctx.font = font(32);
-    for (const l of wrap(ctx, r.overall?.summary, W - PAD * 2, 5)) {
-      ctx.fillText(l, PAD, y + 30);
-      y += 48;
-    }
-    y += 40;
-
-    // Key points
-    ctx.font = font(32, 800);
-    ctx.fillStyle = C.text;
-    ctx.fillText(L.keyPoints, PAD, y + 30);
-    y += 60;
-    if (!pts.length) {
-      ctx.font = font(30);
-      ctx.fillStyle = C.muted;
-      ctx.fillText(L.noKeyPoints, PAD, y + 30);
-      y += 60;
-    }
-    for (const k of pts) {
-      const color = C[k.level] ?? C.unknown;
-      const label = L.levels[k.level] ?? k.level;
-      const lw = pill(ctx, label, PAD, y, color, 24);
-      ctx.fillStyle = C.text;
-      ctx.font = font(32, 700);
-      const [title] = wrap(ctx, k.title, W - PAD * 2 - lw - 20, 1);
-      ctx.fillText(title ?? "", PAD + lw + 20, y + 30);
-      y += 52;
-      if (k.detail) {
-        ctx.fillStyle = C.muted;
-        ctx.font = font(26);
-        for (const l of wrap(ctx, k.detail, W - PAD * 2, 2)) {
-          ctx.fillText(l, PAD, y + 26);
-          y += 38;
-        }
+    // Score, what lowered it, and the overall verdict
+    y = cardBox(ctx, y, (c, top) => {
+      const cx = PAD + IN + 100;
+      const cy = top + 100;
+      const gc = GRADE_COLOR[sc.grade] ?? C.unknown;
+      c.lineWidth = 22;
+      c.lineCap = "round";
+      c.strokeStyle = C.line;
+      c.beginPath();
+      c.arc(cx, cy, 88, 0, Math.PI * 2);
+      c.stroke();
+      if (sc.score) {
+        c.strokeStyle = gc;
+        c.beginPath();
+        c.arc(cx, cy, 88, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * sc.score) / 100);
+        c.stroke();
       }
-      y += 22;
-    }
+      c.textAlign = "center";
+      c.fillStyle = C.text;
+      c.font = font(64, 800);
+      c.fillText(sc.score ?? "—", cx, cy + 14);
+      c.fillStyle = gc;
+      c.font = font(30, 800);
+      c.fillText(sc.grade ?? "", cx, cy + 56);
+      c.textAlign = "left";
 
-    // Allergens
-    if (r.allergens?.length) {
-      y += 10;
-      ctx.font = font(30, 800);
-      ctx.fillStyle = C.text;
-      ctx.fillText(L.allergens, PAD, y + 30);
-      y += 50;
-      ctx.font = font(30);
-      for (const l of wrap(ctx, r.allergens.map((a) => a.name).join(L.colon === "：" ? "、" : ", "), W - PAD * 2, 2)) {
-        ctx.fillText(l, PAD, y + 30);
-        y += 44;
+      const sx = cx + 100 + 40;
+      const sw = W - PAD - IN - sx;
+      let sy = textBlock(c, L.scoreTitle, sx, top, sw, 26, { color: C.muted, weight: 600 });
+      sy = textBlock(c, sc.score === null ? L.scoreNone : L.gradeDesc[sc.grade], sx, sy, sw, 34, { weight: 700 }) + 8;
+      const level = r.overall?.level ?? "unknown";
+      pill(c, `${L.overall}${L.colon}${L.levels[level] ?? level}`, sx, sy, C[level] ?? C.unknown, 26);
+      sy += 60;
+      for (const d of sc.deductions.slice(0, 8)) {
+        const pts = `−${d.points}`;
+        c.font = font(25, 700);
+        const pw = c.measureText(pts).width;
+        c.fillStyle = C[d.level] ?? C.unknown;
+        c.fillText(pts, sx + sw - pw, sy + 25);
+        sy = textBlock(c, d.label === "claims" ? L.claims : d.label, sx, sy, sw - pw - 20, 25, { maxLines: 1 });
       }
-      y += 20;
-    }
+      if (sc.deductions.length > 8) sy = textBlock(c, `+${sc.deductions.length - 8}`, sx, sy, sw, 25, { color: C.muted });
+      const bottom = Math.max(sy, top + 210);
+      return r.overall?.summary ? textBlock(c, r.overall.summary, PAD + IN, bottom + 16, INNER_W, 30, { leading: 1.5 }) : bottom;
+    });
 
-    return footer(ctx, L, y + 20);
+    for (const sec of sections) y = cardBox(ctx, y, (c, top) => drawSection(c, sec, top, L));
+    return footer(ctx, L, y + 16);
   });
 }
 
@@ -1555,9 +1630,7 @@ async function resultCard(r, thumb, L, lang) {
 async function compareCard(entries, L, lang, pricePerDay = () => null) {
   const imgs = await Promise.all(entries.map((e) => loadImage(e.thumb)));
   return render((ctx) => {
-    ctx.fillStyle = C.bg;
-    ctx.fillRect(0, 0, W, 4000);
-    header(ctx, L, today(lang));
+    header(ctx, L, dateLabel(lang));
     let y = 200;
     ctx.fillStyle = C.text;
     ctx.font = font(44, 800);
@@ -1567,10 +1640,22 @@ async function compareCard(entries, L, lang, pricePerDay = () => null) {
     entries.forEach((e, idx) => {
       const r = e.result;
       const sc = computeScore(r);
-      const rowH = 260;
+      const points = keyPoints(r, L, 5);
+      const facts = [
+        [L.supply, [r.supply?.per_day, r.supply?.days > 0 ? L.daysUnit.replace("{n}", r.supply.days) : ""].filter(Boolean).join(" / ")],
+        [L.allergens, (r.allergens ?? []).map((a) => a.name).join(", ")],
+      ].filter(([, v]) => v);
+      const details = (c, top) => {
+        let yy = textBlock(c, r.overall?.summary, PAD + IN, top, INNER_W, 26) + 12;
+        for (const [k, v] of facts) yy = textBlock(c, `${k}${L.colon}${v}`, PAD + IN, yy, INNER_W, 25, { color: C.muted }) + 4;
+        for (const k of points) yy = drawRow(c, { level: k.level, title: k.title, text: k.detail }, yy + 14, L);
+        return yy;
+      };
+      const rowH = details(document.createElement("canvas").getContext("2d"), y + 250) + IN - y;
       roundRect(ctx, PAD, y, W - PAD * 2, rowH, 28);
       ctx.fillStyle = C.card;
       ctx.fill();
+      details(ctx, y + 250);
       drawThumb(ctx, imgs[idx], PAD + 24, y + 40, 180);
 
       // Score box on the right
@@ -1610,6 +1695,14 @@ async function compareCard(entries, L, lang, pricePerDay = () => null) {
 
     return footer(ctx, L, y + 16);
   });
+}
+
+/** File name for a saved image, e.g. "ミエール_商品名_2026-12-15.png". */
+function imageFileName(appName, name, date) {
+  const d = new Date(date ?? Date.now());
+  const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+  const clean = [...String(name ?? "").replace(/[\\/:*?"<>|\p{C}]/gu, " ").replace(/\s+/g, " ").trim()].slice(0, 40).join("").trim();
+  return `${[appName, clean, day].filter(Boolean).join("_")}.png`;
 }
 
 /** canvas → PNG File (for the Web Share API, where available). */
@@ -1811,6 +1904,7 @@ const photos = [null, null, null, null];
 let lang = loadLang();
 let lastResult = null;
 let lastThumb = "";
+let lastDate; // when the shown result was analysed
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const t = () => I18N[lang];
@@ -1898,6 +1992,7 @@ $("#analyze").addEventListener("click", async () => {
     const body = await api.analyze(images, lang);
     lastResult = body;
     lastThumb = await thumbnail(images[0]).catch(() => "");
+    lastDate = Date.now();
     addHistory(body, lastThumb);
     renderResult(body, { saved: true });
   } catch (err) {
@@ -1997,7 +2092,8 @@ function renderResult(r, { saved = false } = {}) {
   bindShare($("#result .share-bar"), {
     text: () => resultText(r, t()),
     subject: () => t().mailSubject.replace("{name}", r.product?.name ?? ""),
-    image: () => resultCard(r, lastThumb, t(), lang),
+    image: () => resultCard(r, lastThumb, t(), lang, lastDate),
+    fileName: () => imageFileName(t().appName, r.product?.name, lastDate),
   });
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -2128,6 +2224,7 @@ function renderHistory() {
         </button>
         <div class="h-actions">
           <label class="h-check"><input type="checkbox" data-id="${esc(e.id)}" ${isSel ? "checked" : ""}> ${esc(L.addCompare)}</label>
+          <button type="button" class="h-img" data-image="${esc(e.id)}">${esc(L.viewImage)}</button>
           <button type="button" class="h-del" data-del="${esc(e.id)}">${esc(L.remove)}</button>
         </div>
       </li>`;
@@ -2152,7 +2249,16 @@ $("#history-list").addEventListener("change", (e) => {
 $("#history-list").addEventListener("click", (e) => {
   const open = e.target.closest("[data-open]")?.dataset.open;
   const del = e.target.closest("[data-del]")?.dataset.del;
-  if (del) {
+  const image = e.target.closest("[data-image]");
+  if (image) {
+    const entry = loadHistory().find((x) => x.id === image.dataset.image);
+    if (!entry) return;
+    image.disabled = true;
+    resultCard(entry.result, entry.thumb, t(), lang, entry.date)
+      .then((canvas) => openShareDialog({ canvas, name: entry.result.product?.name ?? "", fileName: imageFileName(t().appName, entry.result.product?.name, entry.date) }))
+      .catch((err) => console.error(err))
+      .finally(() => (image.disabled = false));
+  } else if (del) {
     selected.delete(del);
     removeHistory(del);
   } else if (open) {
@@ -2160,6 +2266,7 @@ $("#history-list").addEventListener("click", (e) => {
     if (!entry) return;
     lastResult = entry.result;
     lastThumb = entry.thumb || "";
+    lastDate = entry.date;
     renderResult(entry.result);
     showTab("scan");
   }
@@ -2189,6 +2296,7 @@ function renderCompare() {
     text: () => compareText(compareEntries(), t(), pricePerDay),
     subject: () => t().mailSubjectCompare,
     image: () => compareCard(compareEntries(), t(), lang, pricePerDay),
+    fileName: () => imageFileName(t().appName, t().compareTitle),
   });
 }
 
@@ -2259,7 +2367,7 @@ function bindShare(bar, src) {
       btn.disabled = true;
       status.textContent = t().imageMaking;
       try {
-        openShareDialog({ canvas: await src.image(), name: src.subject() });
+        openShareDialog({ canvas: await src.image(), name: src.subject(), fileName: src.fileName() });
         status.textContent = "";
       } catch (err) {
         console.error(err);
@@ -2279,35 +2387,63 @@ dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(
 // capability asks them to confirm the save. Locally a plain download link is enough.
 const downloadsPromise = window.claude?.use ? window.claude.use("downloads") : Promise.resolve(null);
 
-async function saveImage(file, url) {
+const isTouch = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+
+/** Saves the image and returns the message that tells the viewer where it went. */
+async function saveImage(file, url, fileName, folder) {
+  const L = t();
   const downloads = await downloadsPromise;
   if (downloads && file) {
-    try { await downloads.save({ filename: "mieru.png", data: file }); } catch {}
-    return;
+    try {
+      await downloads.save({ filename: fileName, data: file });
+      return L.savedFile.replace("{file}", fileName);
+    } catch (e) {
+      return e?.code === "declined" ? "" : L.saveFailed;
+    }
+  }
+  if (folder) {
+    try {
+      return L.savedCloud.replace("{file}", (await api.saveImage(url, fileName)).file);
+    } catch (e) {
+      console.error(e);
+      return L.saveFailed;
+    }
   }
   const a = document.createElement("a");
   a.href = url;
-  a.download = "mieru.png";
+  a.download = fileName;
   a.click();
+  return L.savedFile.replace("{file}", fileName);
 }
 
-async function openShareDialog({ text, canvas, name }) {
+async function openShareDialog({ text, canvas, name, fileName }) {
   const L = t();
   $("#share-close").textContent = L.close;
   const body = $("#share-body");
   if (canvas) {
     const url = canvas.toDataURL("image/png");
-    const file = await canvasFile(canvas, "mieru.png");
+    const file = await canvasFile(canvas, fileName);
     const canShareFile = file && navigator.canShare?.({ files: [file] });
+    // On the computer the local server can save into iCloud Drive, which the phone also sees.
+    const folder = (await api.imageFolder?.()) ?? false;
     body.innerHTML = `
-      <p class="small muted">${esc(L.imageHint)}</p>
-      <img class="share-img" src="${url}" alt="${esc(name)}">
+      ${isTouch ? `<p class="save-hint"><strong>${esc(L.imageHintTitle)}</strong><br>${esc(L.imageHint)}</p>` : ""}
       <div class="share-grid">
-        <button type="button" class="share-btn" id="share-save">${esc(L.saveImage)}</button>
         ${canShareFile ? `<button type="button" class="share-btn" id="share-file">${esc(L.shareImageBtn)}</button>` : ""}
-      </div>`;
-    $("#share-file")?.addEventListener("click", () => navigator.share({ files: [file], title: name }).catch(() => {}));
-    $("#share-save").addEventListener("click", () => saveImage(file, url));
+        <button type="button" class="share-btn ${canShareFile ? "" : "share-wide"}" id="share-save">${esc(folder ? L.saveCloud : L.saveImage)}</button>
+      </div>
+      <p class="small" id="save-status" role="status" hidden></p>
+      <img class="share-img" src="${url}" alt="${esc(name)}">
+      <p class="small muted">${esc(L.imageAgain)}</p>`;
+    const say = (msg) => { const el = $("#save-status"); el.textContent = msg; el.hidden = !msg; };
+    $("#share-file")?.addEventListener("click", () =>
+      navigator.share({ files: [file], title: name }).catch((e) => { if (e?.name !== "AbortError") say(L.saveFailed); }));
+    $("#share-save").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      say(await saveImage(file, url, fileName, folder));
+      btn.disabled = false;
+    });
   } else {
     body.innerHTML = `<p class="small muted">${esc(L.copyManual)}</p><textarea class="share-text" readonly rows="12">${esc(text)}</textarea>`;
   }

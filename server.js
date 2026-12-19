@@ -3,6 +3,7 @@ import os from "node:os";
 import Anthropic from "@anthropic-ai/sdk";
 import { analyze, isDemo, BACKEND } from "./lib/analyze.js";
 import { compare } from "./lib/compare.js";
+import { imageDir, saveImage } from "./lib/save-image.js";
 
 const app = express();
 app.use(express.json({ limit: "25mb" }));
@@ -12,7 +13,7 @@ const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/g
 const MAX_IMAGES = 4;
 
 app.get("/api/status", (_req, res) => {
-  res.json({ demo: isDemo() });
+  res.json({ demo: isDemo(), imageFolder: imageDir() !== null });
 });
 
 app.post("/api/analyze", async (req, res) => {
@@ -40,6 +41,15 @@ app.post("/api/compare", async (req, res) => {
   try {
     res.json(await compare(items, String(goal).slice(0, 200), lang));
   } catch (err) {
+    sendError(res, err);
+  }
+});
+
+app.post("/api/save-image", async (req, res) => {
+  try {
+    res.json({ file: await saveImage(req.body?.data, req.body?.name) });
+  } catch (err) {
+    if (err.code === "bad_images") return res.status(400).json({ error: "bad_images" });
     sendError(res, err);
   }
 });
