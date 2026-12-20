@@ -367,6 +367,16 @@ body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 .share-img { -webkit-touch-callout: default; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
 .share-main { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-size: 16px; min-height: 52px; }
 .save-hint { font-size: 14px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+.shot-dialog {
+  width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border: none;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); background: #f6f6f3; color: #1d2320;
+}
+.shot-dialog[open] { display: flex; flex-direction: column; }
+.shot-page { flex: 1; min-height: 0; display: flex; justify-content: center; overflow: hidden; }
+.shot-page canvas { display: block; height: 100%; max-width: 100%; object-fit: contain; object-position: top; }
+.shot-bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; }
+.shot-bar .share-btn { flex: 1; white-space: nowrap; }
+.shot-bar span { font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
 #save-status { font-weight: 600; overflow-wrap: anywhere; }
 .h-img { font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); background: none; border: none; padding: 4px 8px; cursor: pointer; }
 .share-text {

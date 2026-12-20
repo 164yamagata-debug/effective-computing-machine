@@ -3,7 +3,7 @@ import { loadHistory, addHistory, updateHistory, removeHistory, onHistoryChange 
 import { api } from "./api.js";
 import { esc, renderCompareTable, renderAiCompare, pricePerDay } from "./compare.js";
 import { computeScore } from "./score.js";
-import { resultText, compareText, lineUrl, mailUrl, copyText, resultCard, compareCard, canvasFile, imageFileName } from "./share.js";
+import { resultText, compareText, lineUrl, mailUrl, copyText, resultCard, compareCard, canvasFile, imageFileName, splitPages, pageCanvas } from "./share.js";
 
 const MAX_SIDE = 1568; // longest edge sent to the server; keeps uploads small but text legible
 const photos = [null, null, null, null];
@@ -502,7 +502,7 @@ async function saveImage(file, url, fileName, folder) {
   if (downloads && file) {
     try {
       await downloads.save({ filename: fileName, data: file });
-      return (isTouch ? L.savedSheet : L.savedFile).replace("{file}", fileName);
+      return (isTouch ? L.savedTouch : L.savedFile).replace("{file}", fileName);
     } catch (e) {
       return e?.code === "declined" ? "" : L.saveFailed;
     }
@@ -522,6 +522,41 @@ async function saveImage(file, url, fileName, folder) {
   return L.savedFile.replace("{file}", fileName);
 }
 
+// Neither long-press nor the share menu reliably reaches Photos from inside claude.ai, but a
+// screenshot always does: show the card full screen, one screen-sized page at a time.
+const shotDialog = $("#shot-dialog");
+let shotCanvas = null;
+let shotPage = 0;
+
+function renderShot() {
+  if (!shotCanvas || !shotDialog.open) return;
+  const L = t();
+  const box = $("#shot-page");
+  const width = Math.min(box.clientWidth, 520);
+  const pageH = Math.max(400, (box.clientHeight / width) * shotCanvas.width);
+  const pages = splitPages(shotCanvas.height, pageH, shotCanvas.breaks, shotCanvas.weakBreaks);
+  shotPage = Math.min(shotPage, pages.length - 1);
+  box.replaceChildren(pageCanvas(shotCanvas, pages[shotPage], pageH));
+  $("#shot-count").textContent = `${shotPage + 1}/${pages.length}`;
+  $("#shot-prev").textContent = L.shotPrev;
+  $("#shot-next").textContent = L.shotNext;
+  $("#shot-close").textContent = L.close;
+  $("#shot-prev").disabled = shotPage === 0;
+  $("#shot-next").disabled = shotPage === pages.length - 1;
+}
+
+function openShots(canvas) {
+  shotCanvas = canvas;
+  shotPage = 0;
+  shotDialog.showModal();
+  renderShot();
+}
+$("#shot-prev").addEventListener("click", () => { shotPage--; renderShot(); });
+$("#shot-next").addEventListener("click", () => { shotPage++; renderShot(); });
+$("#shot-close").addEventListener("click", () => shotDialog.close());
+shotDialog.addEventListener("close", () => { shotCanvas = null; $("#shot-page").replaceChildren(); });
+window.addEventListener("resize", renderShot);
+
 async function openShareDialog({ text, canvas, name, fileName }) {
   const L = t();
   $("#share-close").textContent = L.close;
@@ -529,22 +564,21 @@ async function openShareDialog({ text, canvas, name, fileName }) {
   if (canvas) {
     const url = canvas.toDataURL("image/png");
     const file = await canvasFile(canvas, fileName);
-    // In the Claude iPhone app long-pressing an image offers no save, but `downloads` opens the
-    // native share sheet (save to Photos, LINE...), so that button leads there.
-    const sheet = isTouch && file && (await downloadsPromise) !== null;
-    const canShareFile = !sheet && file && navigator.canShare?.({ files: [file] });
+    const canShareFile = file && navigator.canShare?.({ files: [file] });
     // On the computer the local server can save into iCloud Drive, which the phone also sees.
     const folder = (await api.imageFolder?.()) ?? false;
     body.innerHTML = `
-      ${isTouch ? `<p class="save-hint"><strong>${esc(L.imageHintTitle)}</strong><br>${esc(sheet ? L.sheetHint : L.imageHint)}</p>` : ""}
+      ${isTouch ? `<p class="save-hint"><strong>${esc(L.shotTitle)}</strong><br>${esc(L.shotHint)}</p>` : ""}
       <div class="share-grid">
+        ${isTouch ? `<button type="button" class="share-btn share-wide share-main" id="shot-open">${esc(L.shotOpen)}</button>` : ""}
         ${canShareFile ? `<button type="button" class="share-btn" id="share-file">${esc(L.shareImageBtn)}</button>` : ""}
-        <button type="button" class="share-btn ${canShareFile ? "" : "share-wide"} ${sheet ? "share-main" : ""}" id="share-save">${esc(folder ? L.saveCloud : sheet ? L.saveSheet : L.saveImage)}</button>
+        <button type="button" class="share-btn ${canShareFile ? "" : "share-wide"}" id="share-save">${esc(folder ? L.saveCloud : isTouch ? L.saveAsFile : L.saveImage)}</button>
       </div>
       <p class="small" id="save-status" role="status" hidden></p>
       <img class="share-img" src="${url}" alt="${esc(name)}">
       <p class="small muted">${esc(L.imageAgain)}</p>`;
     const say = (msg) => { const el = $("#save-status"); el.textContent = msg; el.hidden = !msg; };
+    $("#shot-open")?.addEventListener("click", () => openShots(canvas));
     $("#share-file")?.addEventListener("click", () =>
       navigator.share({ files: [file], title: name }).catch((e) => { if (e?.name !== "AbortError") say(L.saveFailed); }));
     $("#share-save").addEventListener("click", async (e) => {

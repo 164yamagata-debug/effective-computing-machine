@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { resultText, compareText, keyPoints, lineUrl, mailUrl, detailSections, imageFileName } from "../public/share.js";
+import { resultText, compareText, keyPoints, lineUrl, mailUrl, detailSections, imageFileName, splitPages } from "../public/share.js";
 import { I18N } from "../public/i18n.js";
 import { demoResult } from "../lib/demo.js";
 
@@ -63,4 +63,15 @@ test("image details include every ingredient, cautions and facts", () => {
 
 test("image file name is safe and dated", () => {
   assert.equal(imageFileName("ミエール", 'A/B: "C"', new Date(2026, 11, 5)), "ミエール_A B C_2026-12-05.png");
+});
+
+test("pages cover the whole card, cut at block gaps first, then lines, then at full height", () => {
+  assert.deepEqual(splitPages(500, 1000), [{ top: 0, bottom: 500 }]);
+  const pages = splitPages(3600, 1000, [300, 900, 1100], [950, 1800, 1890]);
+  assert.deepEqual(pages, [
+    { top: 0, bottom: 900 }, // the block gap, not the later line gap
+    { top: 900, bottom: 1890 }, // the only block gap is too early: use a line gap
+    { top: 1890, bottom: 2890 }, // nothing to cut at
+    { top: 2890, bottom: 3600 },
+  ]);
 });

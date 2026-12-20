@@ -234,8 +234,44 @@ async function render(draw) {
   ctx.scale(scale, scale);
   ctx.fillStyle = C.bg;
   ctx.fillRect(0, 0, W, height + 2);
+  // Places where the card may be cut into pages: between blocks, or (weak) between lines of text.
+  ctx.breaks = [];
+  ctx.weakBreaks = [];
   await draw(ctx);
+  canvas.breaks = ctx.breaks.map((v) => v * scale);
+  canvas.weakBreaks = ctx.weakBreaks.map((v) => v * scale);
   return canvas;
+}
+
+/**
+ * Cuts a card of the given height into pages no taller than pageH. Prefers the last gap between
+ * blocks; when that would leave the page under half full, the last gap between lines; else pageH.
+ */
+export function splitPages(height, pageH, breaks = [], weakBreaks = []) {
+  const pages = [];
+  let top = 0;
+  while (height - top > pageH) {
+    const last = (list, from) => Math.max(...list.filter((v) => v > from && v <= top + pageH), -1);
+    const strong = last(breaks, top + pageH / 2);
+    const weak = last(weakBreaks, top + pageH / 2);
+    const bottom = strong > 0 ? strong : weak > 0 ? weak : top + pageH;
+    pages.push({ top, bottom });
+    top = bottom;
+  }
+  pages.push({ top, bottom: height });
+  return pages;
+}
+
+/** One page of a card as its own canvas, padded to the full page height. */
+export function pageCanvas(canvas, { top, bottom }, pageH) {
+  const page = document.createElement("canvas");
+  page.width = canvas.width;
+  page.height = Math.ceil(pageH);
+  const ctx = page.getContext("2d");
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, page.width, page.height);
+  ctx.drawImage(canvas, 0, top, canvas.width, bottom - top, 0, 0, canvas.width, bottom - top);
+  return page;
 }
 
 const dateLabel = (lang, date) => new Date(date ?? Date.now()).toLocaleDateString(lang, { year: "numeric", month: "short", day: "numeric" });
@@ -298,13 +334,14 @@ const IN = 36; // inner padding of a white card
 const INNER_W = W - PAD * 2 - IN * 2;
 
 // Draws wrapped text and returns the y below it.
-function textBlock(ctx, text, x, y, width, size, { color = C.text, weight = 400, maxLines = 99, leading = 1.45 } = {}) {
+function textBlock(ctx, text, x, y, width, size, { color = C.text, weight = 400, maxLines = 99, leading = 1.45, onLine } = {}) {
   if (!text) return y;
   ctx.font = font(size, weight);
   ctx.fillStyle = color;
   for (const l of wrap(ctx, text, width, maxLines)) {
     ctx.fillText(l, x, y + size);
     y += size * leading;
+    onLine?.(y);
   }
   return y;
 }
@@ -313,6 +350,7 @@ function textBlock(ctx, text, x, y, width, size, { color = C.text, weight = 400,
 function cardBox(ctx, y, drawContent) {
   const scratch = document.createElement("canvas").getContext("2d");
   const h = drawContent(scratch, y + IN) + IN - y;
+  ctx.breaks?.push(y - 12);
   roundRect(ctx, PAD, y, W - PAD * 2, h, 28);
   ctx.fillStyle = C.card;
   ctx.fill();
@@ -322,12 +360,13 @@ function cardBox(ctx, y, drawContent) {
 
 function drawRow(ctx, row, y, L) {
   const x = PAD + IN;
+  const gap = (v) => { ctx.weakBreaks?.push(v); return v; };
   if (row.title) {
     const lw = row.level ? pill(ctx, L.levels[row.level] ?? row.level, x, y, C[row.level] ?? C.unknown, 22) + 16 : 0;
     y = Math.max(textBlock(ctx, row.title, x + lw, y, INNER_W - lw, 30, { weight: 700 }), y + (lw ? 40 : 0));
   }
   y = textBlock(ctx, row.side, x, y + 2, INNER_W, 24, { color: C.muted });
-  return textBlock(ctx, row.text, x, y + 2, INNER_W, 27);
+  return textBlock(ctx, row.text, x, y + 2, INNER_W, 27, { onLine: gap });
 }
 
 function drawSection(ctx, sec, y, L) {
@@ -337,6 +376,7 @@ function drawSection(ctx, sec, y, L) {
     if (i) {
       ctx.fillStyle = C.line;
       ctx.fillRect(x, y + 14, INNER_W, 2);
+      ctx.breaks?.push(y + 15);
       y += 32;
     }
     y = drawRow(ctx, row, y, L);
@@ -358,6 +398,7 @@ function drawSection(ctx, sec, y, L) {
         bottom = Math.max(bottom, yy);
       });
       y = bottom + 14;
+      ctx.weakBreaks?.push(y - 4);
     }
   }
   return y;
@@ -464,6 +505,7 @@ export async function compareCard(entries, L, lang, pricePerDay = () => null) {
         return yy;
       };
       const rowH = details(document.createElement("canvas").getContext("2d"), y + 250) + IN - y;
+      if (idx) ctx.breaks?.push(y - 12);
       roundRect(ctx, PAD, y, W - PAD * 2, rowH, 28);
       ctx.fillStyle = C.card;
       ctx.fill();
