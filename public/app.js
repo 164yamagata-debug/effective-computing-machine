@@ -443,10 +443,10 @@ function shareBar(title) {
   return `<section class="card share-bar">
     <h2>${esc(title)}</h2>
     <div class="share-grid">
-      <a class="share-btn share-line" data-share="line" href="#" target="_blank" rel="noopener">${esc(L.shareLine)}</a>
+      <button type="button" class="share-btn share-wide share-line" data-share="image">${esc(L.shareImage)}</button>
+      <a class="share-btn share-wide" data-share="line" href="#" target="_blank" rel="noopener">${esc(L.shareLine)}</a>
       <a class="share-btn" data-share="mail" href="#">${esc(L.shareMail)}</a>
       <button type="button" class="share-btn" data-share="copy">${esc(L.shareCopy)}</button>
-      <button type="button" class="share-btn" data-share="image">${esc(L.shareImage)}</button>
       ${canNativeShare ? `<button type="button" class="share-btn share-wide" data-share="native">${esc(L.shareMore)}</button>` : ""}
     </div>
     <p class="share-status small muted" role="status"></p>
