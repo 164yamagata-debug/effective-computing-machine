@@ -384,3 +384,5 @@ body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   border: 1px solid var(--line); background: var(--bg); color: var(--text); resize: vertical;
 }
 .share-dialog .cta { margin: 0; }
+.shot-tip { position: absolute; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top)); margin: 0; padding: 10px 12px; border-radius: 12px; background: rgb(0 0 0 / 0.8); color: #fff; font-size: 14px; font-weight: 600; text-align: center; }
+.shot-dialog { position: fixed; }

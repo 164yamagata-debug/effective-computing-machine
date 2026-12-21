@@ -361,7 +361,7 @@ $("#history-list").addEventListener("click", (e) => {
     if (!entry) return;
     image.disabled = true;
     resultCard(entry.result, entry.thumb, t(), lang, entry.date)
-      .then((canvas) => openShareDialog({ canvas, name: entry.result.product?.name ?? "", fileName: imageFileName(t().appName, entry.result.product?.name, entry.date) }))
+      .then((canvas) => showImage({ canvas, name: entry.result.product?.name ?? "", fileName: imageFileName(t().appName, entry.result.product?.name, entry.date) }))
       .catch((err) => console.error(err))
       .finally(() => (image.disabled = false));
   } else if (del) {
@@ -473,7 +473,7 @@ function bindShare(bar, src) {
       btn.disabled = true;
       status.textContent = t().imageMaking;
       try {
-        openShareDialog({ canvas: await src.image(), name: src.subject(), fileName: src.fileName() });
+        showImage({ canvas: await src.image(), name: src.subject(), fileName: src.fileName() });
         status.textContent = "";
       } catch (err) {
         console.error(err);
@@ -545,15 +545,29 @@ function renderShot() {
   $("#shot-next").disabled = shotPage === pages.length - 1;
 }
 
+let tipTimer = 0;
 function openShots(canvas) {
   shotCanvas = canvas;
   shotPage = 0;
   shotDialog.showModal();
   renderShot();
+  // A short tip that fades before the viewer takes the screenshot, so it is not in the picture.
+  const tip = $("#shot-tip");
+  tip.textContent = t().shotTip;
+  tip.hidden = false;
+  clearTimeout(tipTimer);
+  tipTimer = setTimeout(() => (tip.hidden = true), 3500);
+}
+
+/** On a phone the image goes straight to the screenshot view: the fewest taps to Photos. */
+function showImage(args) {
+  if (isTouch) openShots(args.canvas);
+  else openShareDialog(args);
 }
 $("#shot-prev").addEventListener("click", () => { shotPage--; renderShot(); });
 $("#shot-next").addEventListener("click", () => { shotPage++; renderShot(); });
 $("#shot-close").addEventListener("click", () => shotDialog.close());
+$("#shot-tip").addEventListener("click", (e) => (e.currentTarget.hidden = true));
 shotDialog.addEventListener("close", () => { shotCanvas = null; $("#shot-page").replaceChildren(); });
 window.addEventListener("resize", renderShot);
 
