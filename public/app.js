@@ -561,8 +561,7 @@ function openShots(canvas) {
 
 /** On a phone the image goes straight to the screenshot view: the fewest taps to Photos. */
 function showImage(args) {
-  if (isTouch) openShots(args.canvas);
-  else openShareDialog(args);
+  openShareDialog(args);
 }
 $("#shot-prev").addEventListener("click", () => { shotPage--; renderShot(); });
 $("#shot-next").addEventListener("click", () => { shotPage++; renderShot(); });
@@ -582,19 +581,33 @@ async function openShareDialog({ text, canvas, name, fileName }) {
     // On the computer the local server can save into iCloud Drive, which the phone also sees.
     const folder = (await api.imageFolder?.()) ?? false;
     body.innerHTML = `
-      <p class="save-hint"><strong>${esc(L.shotTitle)}</strong><br>${esc(L.shotHint)}</p>
+      ${isTouch ? `<p class="save-hint">${esc(L.sendHint)}</p>` : ""}
       <div class="share-grid">
-        <button type="button" class="share-btn share-wide share-main" id="shot-open">${esc(L.shotOpen)}</button>
-        ${canShareFile ? `<button type="button" class="share-btn" id="share-file">${esc(L.shareImageBtn)}</button>` : ""}
-        <button type="button" class="share-btn ${canShareFile ? "" : "share-wide"}" id="share-save">${esc(folder ? L.saveCloud : isTouch ? L.saveAsFile : L.saveImage)}</button>
+        ${isTouch ? `<button type="button" class="share-btn share-wide share-main" id="share-send">${esc(L.sendImage)}</button>` : ""}
+        ${!isTouch && canShareFile ? `<button type="button" class="share-btn" id="share-file">${esc(L.shareImageBtn)}</button>` : ""}
+        <button type="button" class="share-btn ${!isTouch && canShareFile ? "" : "share-wide"}" id="share-save">${esc(folder ? L.saveCloud : isTouch ? L.saveAsFile : L.saveImage)}</button>
       </div>
       <p class="small" id="save-status" role="status" hidden></p>
       <img class="share-img" src="${url}" alt="${esc(name)}">
       <p class="small muted">${esc(L.imageAgain)}</p>`;
     const say = (msg) => { const el = $("#save-status"); el.textContent = msg; el.hidden = !msg; };
-    $("#shot-open")?.addEventListener("click", () => openShots(canvas));
+    const shareFile = () => navigator.share({ files: [file], title: name });
+    // The share sheet lists LINE directly. Where the page may not open it (inside the app's
+    // frame), fall back to the viewer's save prompt and say so, so the viewer can report it.
+    $("#share-send")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      say("");
+      try {
+        if (!canShareFile) throw new Error("no-share");
+        await shareFile();
+      } catch (err) {
+        if (err?.name !== "AbortError") say(L.sendFallback + " " + (await saveImage(file, url, fileName, false)));
+      }
+      btn.disabled = false;
+    });
     $("#share-file")?.addEventListener("click", () =>
-      navigator.share({ files: [file], title: name }).catch((e) => { if (e?.name !== "AbortError") say(L.saveFailed); }));
+      shareFile().catch((e) => { if (e?.name !== "AbortError") say(L.saveFailed); }));
     $("#share-save").addEventListener("click", async (e) => {
       const btn = e.currentTarget;
       btn.disabled = true;
