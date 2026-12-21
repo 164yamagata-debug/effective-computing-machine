@@ -568,9 +568,9 @@ async function openShareDialog({ text, canvas, name, fileName }) {
     // On the computer the local server can save into iCloud Drive, which the phone also sees.
     const folder = (await api.imageFolder?.()) ?? false;
     body.innerHTML = `
-      ${isTouch ? `<p class="save-hint"><strong>${esc(L.shotTitle)}</strong><br>${esc(L.shotHint)}</p>` : ""}
+      <p class="save-hint"><strong>${esc(L.shotTitle)}</strong><br>${esc(L.shotHint)}</p>
       <div class="share-grid">
-        ${isTouch ? `<button type="button" class="share-btn share-wide share-main" id="shot-open">${esc(L.shotOpen)}</button>` : ""}
+        <button type="button" class="share-btn share-wide share-main" id="shot-open">${esc(L.shotOpen)}</button>
         ${canShareFile ? `<button type="button" class="share-btn" id="share-file">${esc(L.shareImageBtn)}</button>` : ""}
         <button type="button" class="share-btn ${canShareFile ? "" : "share-wide"}" id="share-save">${esc(folder ? L.saveCloud : isTouch ? L.saveAsFile : L.saveImage)}</button>
       </div>
